@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "zemun-akti", "runtimeExecutable": "npx", "runtimeArgs": ["-y", "serve", "-l", "8765", "."], "port": 8765 }
+  ]
+}
