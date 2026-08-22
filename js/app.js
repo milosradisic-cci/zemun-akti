@@ -372,7 +372,7 @@
   }
   function generateZ(){
     var sel=selected();
-    if(!sel.length){ setStatus("statusZ","Нема означених зграда — учитај списак и означи редове у табу „Списак зграда“.","err"); return false; }
+    if(!sel.length){ setStatus("statusZ","Нема означених зграда — у кораку 1 учитај списак и означи зграде.","err"); return false; }
     var def=inspectorsDefault();
     if(!def.length){ setStatus("statusZ","Унеси бар једног инспектора.","err"); return false; }
     var cfg=cfgZ();
@@ -529,9 +529,16 @@
   }
   function generateR(){
     var sel=selected();
-    if(!sel.length){ setStatus("statusR","Нема означених зграда — учитај списак и означи редове у табу „Списак зграда“.","err"); return false; }
+    if(!sel.length){ setStatus("statusR","Нема означених зграда — у кораку 1 означи зграде за које се праве решења.","err"); return false; }
     var lista=parseUpravnici($("upravnici").value);
-    if(!lista.length){ setStatus("statusR","Регистар професионалних управника је празан.","err"); return false; }
+    if(!lista.length){
+      /* Решење ИМЕНУЈЕ професионалног управника — без њега нема шта да се
+         одштампа. Порука каже где се уписује и одмах води тамо (22.08.2026:
+         власник је кликнуо „Решења“ и „није се десило ништа“). */
+      setStatus("statusR","Решење именује професионалног управника, а није уписан ниједан. У кораку 2, картица „Решење — регистратор“, упиши: име; адреса у генитиву; ЈМБГ; број лиценце.","err");
+      var polje=$("upravnici"); if(polje){ polje.scrollIntoView({behavior:"smooth",block:"center"}); setTimeout(function(){ polje.focus(); },400); }
+      return false;
+    }
     var losJmbg=lista.filter(function(u){ return !jmbgOk(u.jmbg); }).map(function(u){ return u.ime; });
 
     var cfg={ sediste:$("sedisteR").value.trim(), mesto:$("mestoR").value.trim(), opstina:$("opstinaR").value.trim(),
