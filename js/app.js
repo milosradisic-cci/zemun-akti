@@ -634,7 +634,12 @@
   }
   function clearOut(){ mode=""; recZ=[]; recR=[]; recK=[]; $("out").innerHTML=""; $("out").classList.remove("on");
     ["prevWrapZ","prevWrapR"].forEach(function(id){ $(id).style.display="none"; }); ["pillZ","pillR","pillK"].forEach(function(id){ $(id).innerHTML=""; }); }
-  function doPrint(m,gen){ if(mode!==m&&!gen()) return; setTimeout(function(){ window.print(); },80); }
+  /* Штампа УВЕК прави документе изнова (22.08.2026). Раније је прескакала
+     израду кад је иста врста већ била направљена — па је, кад се у
+     међувремену промени избор зграда, штампала СТАРИ избор: означене три,
+     одштампан један. Израда за 665 зграда траје пола секунде; нема шта да
+     се штеди. */
+  function doPrint(m,gen){ if(!gen()) return; setTimeout(function(){ window.print(); },80); }
   $("btnGenZ").addEventListener("click",generateZ);
   $("btnGenR").addEventListener("click",generateR);
   $("btnGenK").addEventListener("click",generateK);

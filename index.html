@@ -95,7 +95,10 @@
     <div class="chk"><input type="checkbox" id="titleCase" checked><label for="titleCase">Улице ВЕЛИКИМ СЛОВИМА претвори у „Прво Велико“</label></div>
     <div class="chk"><input type="checkbox" id="translit"><label for="translit">Пресловљавај латиницу у ћирилицу</label></div>
     <div class="chk"><input type="checkbox" id="appendRows"><label for="appendRows">Додај на постојећи списак (уместо замене)</label></div>
-    <div class="row r2"><div><label for="filtOd">Редни бројеви од</label><input type="number" id="filtOd" min="1"></div><div><label for="filtDo">до</label><input type="number" id="filtDo" min="1"></div></div>
+    <!-- Филтер по редним бројевима је склоњен (власник: „зашто имају поље
+         до, као да имамо лимит?“) — збуњује, а улица + означавање покрива
+         исти посао. Поља остају скривена због app.js. -->
+    <div hidden><input type="number" id="filtOd"><input type="number" id="filtDo"></div>
   </details>
 </div>
 
