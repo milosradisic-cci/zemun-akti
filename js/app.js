@@ -441,6 +441,20 @@
     var ws=XLSX.utils.aoa_to_sheet([head].concat(data)), wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,ws,"Evidencija"); XLSX.writeFile(wb,name);
   }
+  /* Брисање пробних аката (22.08.2026): власник је правио пробне записнике и
+     решења и питао како да их обрише. Скида се САМО евиденција са означених
+     зграда; списак и подешавања остају. */
+  $("btnClearAkti").addEventListener("click",function(){
+    var oz=rows.filter(function(r){return r.sel;});
+    if(!oz.length){ setStatus("statusL","Означи зграде којима треба скинути акте.","err"); return; }
+    var sa=oz.filter(function(r){return r._predmet||r._brRes;}).length;
+    if(!sa){ setStatus("statusL","Означене зграде немају уписане акте.",""); return; }
+    if(!confirm("Обрисати записник и решење са "+sa+" означених зграда? Одштампани папир ово не поништава — само евиденцију у апликацији.")) return;
+    oz.forEach(function(r){ delete r._predmet; delete r._datumZ; delete r._brRes; delete r._datumRes; delete r._upravnik; });
+    saveRows(); renderList(); clearOut();
+    setStatus("statusL","Обрисани акти за "+sa+" зграда.","ok");
+  });
+
   /* Цела евиденција: све зграде са списка и шта им је издато — и оне без
      иједног акта, да се види за коју НИЈЕ. */
   $("btnXlsE").addEventListener("click",function(){
