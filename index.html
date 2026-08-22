@@ -134,8 +134,20 @@
         <div><label for="brRes">Први број решења</label><input type="text" id="brRes" value="360-1/2026"></div>
       </div>
       <div><label for="inspektorR">По пријави комуналног инспектора</label><input type="text" id="inspektorR" value="Драгана Тарбук"></div>
-      <label for="upravnici" style="margin-top:10px">Професионални управник који се именује — <code>име; адреса (у генитиву); ЈМБГ; лиценца</code></label>
-      <textarea id="upravnici" class="small" placeholder="Милош Радишић; Београда, Земун, улица … бр. …; 0101990710000; 123"></textarea>
+      <!-- Професионални управник који се именује: ПОСЕБНА поља (власник,
+           22.08.2026: „збуњује њих овако“ — један ред са тачка-зарезима).
+           js/koraci.js их склапа у скривени textarea #upravnici који чита
+           app.js; више управника (кружно) и даље иде кроз Подешавања. -->
+      <h3 style="margin-top:12px">Професионални управник који се именује</h3>
+      <div class="row r2">
+        <div><label for="upIme">Име и презиме</label><input type="text" id="upIme" placeholder="Милош Радишић"></div>
+        <div><label for="upLicenca">Број лиценце</label><input type="text" id="upLicenca" placeholder="123"></div>
+      </div>
+      <div class="row r2" style="margin-bottom:0">
+        <div><label for="upJmbg">ЈМБГ</label><input type="text" id="upJmbg" inputmode="numeric" maxlength="13" placeholder="13 цифара"></div>
+        <div><label for="upAdresa">Адреса — у генитиву („из …“)</label><input type="text" id="upAdresa" placeholder="Београда, Земун, улица Прве пруге бр. 3"></div>
+      </div>
+      <div hidden><textarea id="upravnici"></textarea></div>
       <p class="hint" style="margin-bottom:0">Број и датум ранијег акта узимају се из записника направљених у овој сесији; за остало види Подешавања.</p>
     </div>
   </div>
@@ -279,7 +291,9 @@
         <select id="szVelika"><option value="1" selected>ВЕЛИКИМ СЛОВИМА</option><option value="0">како је уписано</option></select></div>
     </div>
     <div class="chk"><input type="checkbox" id="autoNumR" checked><label for="autoNumR">Аутоматски увећавај број решења и број пријаве</label></div>
-    <div class="chk"><input type="checkbox" id="roundRobin"><label for="roundRobin">Распореди зграде кружно по свим управницима из списка</label></div>
+    <div class="chk"><input type="checkbox" id="roundRobin"><label for="roundRobin">Распореди зграде кружно по свим управницима са списка</label></div>
+    <label for="upravniciVise">Више управника (за кружни распоред) — један по реду: <code>име; адреса у генитиву; ЈМБГ; лиценца</code></label>
+    <textarea id="upravniciVise" class="small" placeholder="Први ред је управник из корака 2; додај даље редове овде."></textarea>
   </details>
 
   <details>
