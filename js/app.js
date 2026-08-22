@@ -256,7 +256,10 @@
     vis.forEach(function(i){
       var r=rows[i], tr=document.createElement("tr"); if(!r.sel) tr.className="off";
       tr.innerHTML='<td><input type="checkbox" data-i="'+i+'"'+(r.sel?" checked":"")+'></td><td>'+(i+1)+'</td><td>'+esc(r.ulica)+'</td><td>'+(esc(r.broj)||'<span style="color:#b91c1c">—</span>')+
-        '</td><td>'+esc(r.stariUpravnik||"")+'</td><td>'+esc(r.mandatDo||"")+'</td><td>'+esc(r.mb||"")+'</td><td>'+esc(r.datumReg||"")+'</td><td class="warn">'+esc(r._w.join(", "))+'</td>';
+        '</td><td>'+esc(r.stariUpravnik||"")+'</td><td>'+esc(r.mandatDo||"")+
+        '</td><td class="akt">'+(r._predmet?esc(r._predmet)+'<br><small>'+esc(r._datumZ||"")+'</small>':'')+
+        '</td><td class="akt">'+(r._brRes?esc(r._brRes)+'<br><small>'+esc(r._datumRes||"")+'</small>':'')+
+        '</td><td class="warn">'+esc(r._w.join(", "))+'</td>';
       frag.appendChild(tr);
     });
     tb.appendChild(frag);
@@ -391,7 +394,7 @@
         inspektori:parseInspectors(r.insp)||def };
     });
     recZ.forEach(function(z){ z.src._predmet=z.predmet; z.src._datumZ=z.datum; });
-    saveRows();
+    saveRows(); renderList();
     setOut(recZ.map(function(r){ return buildZapisnik(r,cfg); }).join(""),"Z","");
 
     var tb=$("prevBodyZ"); tb.innerHTML="";
@@ -438,6 +441,14 @@
     var ws=XLSX.utils.aoa_to_sheet([head].concat(data)), wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,ws,"Evidencija"); XLSX.writeFile(wb,name);
   }
+  /* Цела евиденција: све зграде са списка и шта им је издато — и оне без
+     иједног акта, да се види за коју НИЈЕ. */
+  $("btnXlsE").addEventListener("click",function(){
+    if(!rows.length){ setStatus("statusL","Списак је празан.","err"); return; }
+    exportXlsx("evidencija-akata-"+today().replace(/\./g,"-")+".xlsx",
+      ["улица","број","управник (уписан)","мандат до","мат. број","записник бр.","записник датум","решење бр.","решење датум","именовани управник"],
+      rows.map(function(r){ return [r.ulica,r.broj,r.stariUpravnik||"",r.mandatDo||"",r.mb||"",r._predmet||"",r._datumZ||"",r._brRes||"",r._datumRes||"",r._upravnik||""]; }));
+  });
   $("btnXlsZ").addEventListener("click",function(){
     if(!recZ.length&&!generateZ()) return;
     exportXlsx("evidencija-zapisnici-"+$("datum").value.replace(/\./g,"-")+".xlsx",
@@ -572,6 +583,11 @@
         datumRes:$("datumRes").value.trim(), inspektor:$("inspektorR").value.trim(),
         inspektorGen:$("inspektorGen").value.trim()||uGenitiv($("inspektorR").value.trim()) };
     });
+    /* ЕВИДЕНЦИЈА (22.08.2026): решење се памти НА ЗГРАДИ као и записник, да
+       се зна за коју је издато — власник: „да се зна за коју смо зграду
+       издали а за коју не“. Види се у колонама списка и у извозу евиденције. */
+    recR.forEach(function(r){ r.src._brRes=r.brRes; r.src._datumRes=r.datumRes; r.src._upravnik=r.up.ime; });
+    saveRows(); renderList();
     setOut(recR.map(function(r){ return buildResenje(r,cfg); }).join(""),"R","");
 
     var tb=$("prevBodyR"); tb.innerHTML="";

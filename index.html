@@ -58,6 +58,7 @@
       <button class="primary big" id="btnFile">📄 Учитај списак (.xlsx)</button>
       <input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" style="display:none">
       <button id="btnClear">Обриши списак</button>
+      <button id="btnXlsE" title="Све зграде са списка и шта им је издато — записник и решење, број и датум">⬇ Евиденција (.xlsx)</button>
     </div>
     <p class="hint">Извоз из евиденције („Teren“) се препознаје сам — улица, број, управник, мандат. Списак остаје сачуван и после затварања.</p>
 
@@ -71,13 +72,13 @@
         </div>
       </div>
     </div>
-    <p class="hint">Документи се праве <b>само за означене</b> зграде. За терен по данима: означи данашње, одштампај, сутра следеће.</p>
+    <p class="hint">Документи се праве <b>само за означене</b> зграде. За терен по данима: означи данашње, одштампај, сутра следеће. Колоне <b>Записник</b> и <b>Решење</b> памте шта је којој згради издато (број и датум) — и после затварања, а „Сачувај“ то носи у фајл.</p>
 
     <div id="pillL" class="pillbar"></div>
     <div id="statusL" class="status" style="display:none"></div>
 
     <div class="scroll tall" style="margin-top:10px"><table class="prev" id="tblL">
-      <thead><tr><th style="width:34px"><input type="checkbox" id="selAllVisible" title="Означи/поништи приказане"></th><th style="width:44px">#</th><th>Улица</th><th style="width:64px">Број</th><th>Управник (уписан)</th><th style="width:100px">Мандат до</th><th style="width:90px">Мат. број</th><th style="width:100px">Рег. од</th><th style="width:170px">Напомена</th></tr></thead>
+      <thead><tr><th style="width:34px"><input type="checkbox" id="selAllVisible" title="Означи/поништи приказане"></th><th style="width:44px">#</th><th>Улица</th><th style="width:64px">Број</th><th>Управник (уписан)</th><th style="width:100px">Мандат до</th><th style="width:120px">Записник</th><th style="width:120px">Решење</th><th style="width:150px">Напомена</th></tr></thead>
       <tbody id="prevBodyL"></tbody></table></div>
     <p class="hint" id="prevInfoL"></p>
   </div>

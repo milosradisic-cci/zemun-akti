@@ -40,3 +40,6 @@ dialog.settings::backdrop { background: rgba(0,0,0,.35); }
 dialog.settings details { border: 1px solid #dde3ea; border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
 dialog.settings summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 dialog.settings .chk label { margin: 0; }
+
+.prev td.akt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.prev td.akt small { color: #666; }
