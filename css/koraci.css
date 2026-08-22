@@ -1,0 +1,42 @@
+/*
+  Изглед „три корака на једној страни“ (22.08.2026).
+
+  Иде ПРЕКО css/app.css: панели су увек видљиви (картице као навигација
+  више не постоје), кораци су нумерисани, дугмад за штампу су крупна, а
+  подешавања живе у dialog-у.
+*/
+.panel { display: block !important; }
+.tabs[hidden] { display: none !important; }
+
+.korak { margin-bottom: 22px; }
+.korak-naslov { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
+.korak-naslov h2 { margin: 0; font-size: 18px; }
+.korak-naslov .broj {
+  width: 30px; height: 30px; border-radius: 50%; background: var(--accent, #1f4e79);
+  color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+}
+.korak-naslov .cnt { color: #666; font-size: 13px; }
+.card h3 { margin: 0 0 10px; font-size: 15px; color: var(--accent, #1f4e79); }
+
+button.big { font-size: 16px; padding: 12px 22px; }
+button.link {
+  background: none; border: 0; color: var(--accent, #1f4e79); text-decoration: underline;
+  cursor: pointer; padding: 0; font: inherit; font-size: 13px;
+}
+select.mali { font-size: 13px; padding: 2px 4px; }
+
+.stampa { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .stampa { grid-template-columns: 1fr; } }
+.stampa-blok { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.stampa-blok .sitno { font-size: 13px; color: #555; }
+
+dialog.settings {
+  width: min(960px, 94vw); max-height: 92vh; overflow: auto; border: 0; border-radius: 12px;
+  padding: 18px 22px; box-shadow: 0 12px 40px rgba(0,0,0,.28);
+}
+dialog.settings::backdrop { background: rgba(0,0,0,.35); }
+.settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.settings-head h2 { margin: 0; }
+dialog.settings details { border: 1px solid #dde3ea; border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
+dialog.settings summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+dialog.settings .chk label { margin: 0; }

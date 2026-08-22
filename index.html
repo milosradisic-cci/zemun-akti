@@ -4,295 +4,180 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4e79">
-<title>Генератор аката — комунална инспекција ГО Земун</title>
+<title>Акти за стамбене заједнице — ГО Земун</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/koraci.css">
 <script src="js/vendor/xlsx.full.min.js"></script>
 </head>
 <body>
 
+<!--
+  ТРИ КОРАКА НА ЈЕДНОЈ СТРАНИ (22.08.2026).
+
+  Прва верзија је имала четири картице и око 50 поља, сва равноправна:
+  такса и жиро рачун су стајали уз датум надзора. Човек који хоће да
+  одштампа записнике за данашњих 15 зграда видео је зид.
+
+  Сада: 1) списак, 2) шта је данас другачије, 3) штампај. Све што се
+  подешава ЈЕДНОМ (орган, такса, потписник, шаблони) живи у фиоци
+  „Подешавања“ и памти се у прегледачу.
+
+  Сви идентификатори поља су ИСТИ као раније — js/app.js се не мења.
+-->
+
 <header class="app noprint">
   <div class="hrow">
     <div>
-      <h1>Генератор аката — комунална инспекција</h1>
-      <p>Град Београд · Градска општина Земун · масовна израда записника, решења и коверата за стамбене заједнице</p>
+      <h1>Акти за стамбене заједнице</h1>
+      <p>Градска општина Земун · записници, решења о принудној управи, коверте</p>
     </div>
     <div class="hbtns">
-      <button id="btnSaveProj" title="Сачувај списак и сва подешавања у један фајл">💾 Сачувај пројекат</button>
-      <button id="btnLoadProj" title="Учитај раније сачуван пројекат">📂 Учитај пројекат</button>
+      <button id="btnSettings" type="button">⚙ Подешавања</button>
+      <button id="btnSaveProj" title="Списак и сва подешавања у један фајл — за архиву или за колегу">💾 Сачувај</button>
+      <button id="btnLoadProj" title="Учитај раније сачуван фајл">📂 Учитај</button>
       <input type="file" id="fileProj" accept=".json" style="display:none">
-      <button id="btnReset" title="Обриши списак и врати сва подешавања на почетне вредности">↺ Почетне вредности</button>
       <span id="offline" class="badge" title="Апликација је сачувана у прегледачу и ради без интернета" style="display:none">● ради офлајн</span>
     </div>
   </div>
-  <div class="tabs">
-    <button id="tabL" class="on">1 · Списак зграда <span id="cntL" class="cnt"></span></button>
-    <button id="tabZ">2 · Записници</button>
-    <button id="tabR">3 · Решења о принудној управи</button>
-    <button id="tabK">4 · Коверте / налепнице</button>
-    <button id="tabH">? · Упутство</button>
+  <!-- Картице више не постоје као навигација; дугмад остају због app.js. -->
+  <div class="tabs" hidden>
+    <button id="tabL" class="on">1</button><button id="tabZ">2</button><button id="tabR">3</button><button id="tabK">4</button><button id="tabH">?</button>
   </div>
 </header>
 
 <div class="wrap noprint">
 
-<!-- ============================== ТАБ 1: СПИСАК ============================== -->
-<div id="panelL" class="panel on">
-  <div class="grid">
-    <div>
-      <div class="card">
-        <h2>Увоз списка</h2>
-        <div class="btnbar">
-          <button class="primary" id="btnFile">📄 Учитај .xlsx / .csv</button>
-          <input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" style="display:none">
-          <button id="btnTpl">Шаблон табеле</button>
-          <button id="btnDemo">Пример</button>
-          <button id="btnClear">Обриши списак</button>
-        </div>
-        <p class="hint">Препознаје извоз из евиденције („Teren“: Улица, Број, Управник, Мандат до, Матични број…) и једноставне табеле са колоном <code>адреса</code>. Заглавље се препознаје по називу колоне, редослед није битан.</p>
-        <div class="chk" style="margin-top:10px">
-          <input type="checkbox" id="titleCase" checked>
-          <label for="titleCase" style="margin:0;color:var(--ink)">Улице ВЕЛИКИМ СЛОВИМА претвори у „Прво Велико“ (ЂОКА КОВАЧЕВИЋА → Ђока Ковачевића)</label>
-        </div>
-        <div class="chk">
-          <input type="checkbox" id="translit">
-          <label for="translit" style="margin:0;color:var(--ink)">Пресловљавај латиницу у ћирилицу</label>
-        </div>
-        <div class="chk">
-          <input type="checkbox" id="appendRows">
-          <label for="appendRows" style="margin:0;color:var(--ink)">Додај на постојећи списак (уместо замене)</label>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Или налепи списак</h2>
-        <label for="lista">Једна зграда по реду — <code>адреса; стари управник; мандат до; проф. управник</code> (само адреса је обавезна)</label>
-        <textarea id="lista" placeholder="Борхесова 27&#10;Прегревица 168; Петар Петровић; 01.02.2023&#10;Тошин бунар 43/а"></textarea>
-        <div class="btnbar" style="margin-top:10px">
-          <button id="btnText">Преузми из текста</button>
-        </div>
-        <details class="help">
-          <summary>Како се препознаје адреса</summary>
-          <p>Последњи део са цифром је кућни број: <code>Тошин бунар 43/а</code> → улица <b>Тошин бунар</b>, број <b>43/а</b>. У табели можеш користити и посебне колоне <code>улица</code> и <code>број</code>. Ред који почиње са <code>#</code> се прескаче.</p>
-        </details>
-      </div>
-    </div>
-
-    <div>
-      <div class="card">
-        <h2>Филтер и избор</h2>
-        <div class="row r2">
-          <div><label for="filtUl">Улица садржи</label><input type="text" id="filtUl" placeholder="нпр. Ђорђа"></div>
-          <div><label for="filtOd">Редни бројеви од–до</label><div class="row r2" style="margin:0"><input type="number" id="filtOd" min="1" placeholder="од"><input type="number" id="filtDo" min="1" placeholder="до"></div></div>
-        </div>
-        <div class="btnbar">
-          <button data-sel="filt" data-v="1">Означи приказане</button>
-          <button data-sel="filt" data-v="0">Поништи приказане</button>
-          <button data-sel="all" data-v="1">Означи све</button>
-          <button data-sel="all" data-v="0">Поништи све</button>
-        </div>
-        <p class="hint">Документи се генеришу <b>само за означене</b> зграде. За терен по данима: означи нпр. редове 1–40, генериши, па сутра 41–80.</p>
-      </div>
-      <div class="card">
-        <h2>Стање списка</h2>
-        <div id="pillL" class="pillbar"></div>
-        <div id="statusL" class="status" style="display:none"></div>
-      </div>
-    </div>
-  </div>
+<!-- ============================== КОРАК 1: СПИСАК ============================== -->
+<div id="panelL" class="panel on korak">
+  <div class="korak-naslov"><span class="broj">1</span><h2>Списак зграда</h2><span id="cntL" class="cnt"></span></div>
 
   <div class="card">
-    <h2>Преглед списка <span class="hint" id="prevInfoL"></span></h2>
-    <div class="scroll tall"><table class="prev" id="tblL">
+    <div class="btnbar">
+      <button class="primary big" id="btnFile">📄 Учитај списак (.xlsx)</button>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" style="display:none">
+      <button id="btnClear">Обриши списак</button>
+    </div>
+    <p class="hint">Извоз из евиденције („Teren“) се препознаје сам — улица, број, управник, мандат. Списак остаје сачуван и после затварања.</p>
+
+    <div class="row r2" style="margin-top:12px">
+      <div><label for="filtUl">Улица садржи</label><input type="text" id="filtUl" placeholder="нпр. Ђорђа"></div>
+      <div>
+        <label>&nbsp;</label>
+        <div class="btnbar" style="margin:0">
+          <button data-sel="filt" data-v="1">Означи приказане</button>
+          <button data-sel="all" data-v="0">Поништи све</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Документи се праве <b>само за означене</b> зграде. За терен по данима: означи данашње, одштампај, сутра следеће.</p>
+
+    <div id="pillL" class="pillbar"></div>
+    <div id="statusL" class="status" style="display:none"></div>
+
+    <div class="scroll tall" style="margin-top:10px"><table class="prev" id="tblL">
       <thead><tr><th style="width:34px"><input type="checkbox" id="selAllVisible" title="Означи/поништи приказане"></th><th style="width:44px">#</th><th>Улица</th><th style="width:64px">Број</th><th>Управник (уписан)</th><th style="width:100px">Мандат до</th><th style="width:90px">Мат. број</th><th style="width:100px">Рег. од</th><th style="width:170px">Напомена</th></tr></thead>
       <tbody id="prevBodyL"></tbody></table></div>
+    <p class="hint" id="prevInfoL"></p>
+  </div>
+
+  <!-- Ретко: ручни унос и опције увоза. Поља морају да постоје због app.js. -->
+  <details class="help">
+    <summary>Немам Excel — налепи адресе ручно</summary>
+    <label for="lista">Једна зграда по реду — <code>адреса; стари управник; мандат до; проф. управник</code> (само адреса је обавезна)</label>
+    <textarea id="lista" placeholder="Борхесова 27&#10;Прегревица 168; Петар Петровић; 01.02.2023&#10;Тошин бунар 43/а"></textarea>
+    <div class="btnbar" style="margin-top:8px">
+      <button id="btnText">Преузми из текста</button>
+      <button id="btnTpl">Шаблон табеле</button>
+      <button id="btnDemo">Пример</button>
+    </div>
+    <div class="chk"><input type="checkbox" id="titleCase" checked><label for="titleCase">Улице ВЕЛИКИМ СЛОВИМА претвори у „Прво Велико“</label></div>
+    <div class="chk"><input type="checkbox" id="translit"><label for="translit">Пресловљавај латиницу у ћирилицу</label></div>
+    <div class="chk"><input type="checkbox" id="appendRows"><label for="appendRows">Додај на постојећи списак (уместо замене)</label></div>
+    <div class="row r2"><div><label for="filtOd">Редни бројеви од</label><input type="number" id="filtOd" min="1"></div><div><label for="filtDo">до</label><input type="number" id="filtDo" min="1"></div></div>
+  </details>
+</div>
+
+<!-- ============================== КОРАК 2: ДАНАС ============================== -->
+<div id="panelZ" class="panel on korak">
+  <div class="korak-naslov"><span class="broj">2</span><h2>Шта је данас другачије</h2></div>
+  <div class="grid">
+    <div class="card">
+      <h3>Записник — инспекција</h3>
+      <div class="row r3">
+        <div><label for="datum">Датум надзора <a href="#" class="today" data-for="datum">данас</a></label><input type="text" id="datum" value=""></div>
+        <div><label for="vremeOd">Почетак</label><input type="text" id="vremeOd" value="09,00"></div>
+        <div><label for="trajanje">Минута по згради</label><input type="number" id="trajanje" value="15" min="0"></div>
+      </div>
+      <div class="row r21">
+        <div><label for="predmet">Први број предмета</label><input type="text" id="predmet" value="355-1/2026"></div>
+        <div><label for="korak">Корак</label><input type="number" id="korak" value="1" min="0"></div>
+      </div>
+      <div class="row r21">
+        <div><label for="insp1">Инспектор 1</label><input type="text" id="insp1" value="Драгана Тарбук"></div>
+        <div><label for="leg1">Легитимација</label><input type="text" id="leg1" value="4246"></div>
+      </div>
+      <div class="row r21" style="margin-bottom:0">
+        <div><label for="insp2">Инспектор 2 (празно = само један)</label><input type="text" id="insp2" value="Давор Ђукић"></div>
+        <div><label for="leg2">Легитимација</label><input type="text" id="leg2" value="4272"></div>
+      </div>
+    </div>
+
+    <div class="card" id="panelR">
+      <h3>Решење — регистратор</h3>
+      <div class="row r2">
+        <div><label for="datumRes">Датум решења <a href="#" class="today" data-for="datumRes">данас</a></label><input type="text" id="datumRes" value=""></div>
+        <div><label for="brRes">Први број решења</label><input type="text" id="brRes" value="360-1/2026"></div>
+      </div>
+      <div><label for="inspektorR">По пријави комуналног инспектора</label><input type="text" id="inspektorR" value="Драгана Тарбук"></div>
+      <label for="upravnici" style="margin-top:10px">Професионални управник који се именује — <code>име; адреса (у генитиву); ЈМБГ; лиценца</code></label>
+      <textarea id="upravnici" class="small" placeholder="Милош Радишић; Београда, Земун, улица … бр. …; 0101990710000; 123"></textarea>
+      <p class="hint" style="margin-bottom:0">Број и датум ранијег акта узимају се из записника направљених у овој сесији; за остало види Подешавања.</p>
+    </div>
   </div>
 </div>
 
-<!-- ============================== ТАБ 2: ЗАПИСНИК ============================== -->
-<div id="panelZ" class="panel">
-  <div class="grid">
-    <div>
-      <div class="card">
-        <h2>Основ надзора</h2>
-        <label for="osnovZ">Шта је утврђено</label>
-        <select id="osnovZ">
-          <option value="mandat" selected>Истекао мандат управника — није изабран нови (чл. 49 и 57. ст. 1. т. 2)</option>
-          <option value="nereg">Стамбена заједница није регистрована (чл. 40 и 57. ст. 1. т. 1)</option>
-        </select>
-        <label for="zavrsnaZ" style="margin-top:10px">Завршна напомена записника</label>
-        <textarea id="zavrsnaZ" class="small" style="min-height:64px"></textarea>
-        <p class="hint">Текст се мења аутоматски према основу; може се слободно дорадити.</p>
-      </div>
-
-      <div class="card">
-        <h2>Бројеви предмета</h2>
-        <div class="row r21">
-          <div><label for="predmet">Почетни број предмета</label><input type="text" id="predmet" value="355-606/2026"></div>
-          <div><label for="korak">Корак</label><input type="number" id="korak" value="1" min="0"></div>
-        </div>
-        <div class="chk">
-          <input type="checkbox" id="autoNum" checked>
-          <label for="autoNum" style="margin:0;color:var(--ink)">Аутоматски увећавај средњи број</label>
-        </div>
-        <p class="hint">Број наведен у табели (колона <code>број предмета</code>) има предност; бројач свеједно иде даље да не буде дупликата.</p>
-      </div>
-    </div>
-
-    <div>
-      <div class="card">
-        <h2>Датум, време и место</h2>
-        <div class="row r3">
-          <div><label for="datum">Датум надзора <a href="#" class="today" data-for="datum">данас</a></label><input type="text" id="datum" value="08.06.2026"></div>
-          <div><label for="vremeOd">Време почетка</label><input type="text" id="vremeOd" value="11,00"></div>
-          <div><label for="vremeDo">Време завршетка</label><input type="text" id="vremeDo" value="11,30"></div>
-        </div>
-        <div class="row r2">
-          <div><label for="trajanje">Распореди време: минута по згради (0 = исто време за све)</label><input type="number" id="trajanje" value="0" min="0"></div>
-          <div><label for="primeraka">Број примерака</label><input type="text" id="primeraka" value="3"></div>
-        </div>
-        <div class="row r2">
-          <div><label for="datumLep">Датум лепљења на врата <a href="#" class="today" data-for="datumLep">данас</a></label><input type="text" id="datumLep" value="08.06.2026"></div>
-          <div><label for="naselje">Насеље (локатив)</label><input type="text" id="naselje" value="Земуну"></div>
-        </div>
-        <div class="row r2">
-          <div><label for="rokDana">Рок за поступање (дана)</label><input type="text" id="rokDana" value="10"></div>
-          <div><label for="rokReg">Истек рока за регистрацију (само за нерегистроване)</label><input type="text" id="rokReg" value="14.07.2022"></div>
-        </div>
-        <div class="row r2">
-          <div><label for="sedisteKratko">Седиште (заглавље)</label><input type="text" id="sedisteKratko" value="Земун, Магистратски трг бр. 1"></div>
-          <div><label for="prijemna">Адреса за подношење пријаве</label><input type="text" id="prijemna" value="ул. Магистратски трг бр.1, соба 111 трећи спрат, у Земуну"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Инспектори и потпис</h2>
-        <div class="row r21">
-          <div><label for="insp1">1. Име и презиме</label><input type="text" id="insp1" value="Драгана Тарбук"></div>
-          <div><label for="leg1">Легитимација</label><input type="text" id="leg1" value="4246"></div>
-        </div>
-        <div class="row r21">
-          <div><label for="insp2">2. Име и презиме</label><input type="text" id="insp2" value="Давор Ђукић"></div>
-          <div><label for="leg2">Легитимација</label><input type="text" id="leg2" value="4272"></div>
-        </div>
-        <div class="chk"><input type="checkbox" id="showSig" checked><label for="showSig" style="margin:0;color:var(--ink)">Блок за потпис и М.П.</label></div>
-        <div class="row r2">
-          <div><label for="sigL">Лево</label><input type="text" id="sigL" value="(потпис надзираног субјекта)"></div>
-          <div><label for="sigR">Десно</label><input type="text" id="sigR" value="КОМУНАЛНИ ИНСПЕКТОР"></div>
-        </div>
-        <div class="row r2" style="margin-bottom:0">
-          <div><label for="vrsta">Врста надзора</label>
-            <select id="vrsta"><option selected>самосталан</option><option>заједнички</option></select></div>
-          <div><label for="fsize">Величина слова</label>
-            <select id="fsize"><option value="10">10 pt</option><option value="10.5">10,5 pt</option><option value="11" selected>11 pt</option><option value="11.5">11,5 pt</option><option value="12">12 pt</option></select></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
+<!-- ============================== КОРАК 3: ШТАМПА ============================== -->
+<div id="panelK" class="panel on korak">
+  <div class="korak-naslov"><span class="broj">3</span><h2>Штампај</h2></div>
   <div class="card">
-    <h2>Генерисање записника</h2>
-    <div class="btnbar">
-      <button class="primary" id="btnGenZ">Генериши записнике</button>
-      <button id="btnPrintZ">🖨 Штампај / Сачувај као PDF</button>
-      <button id="btnXlsZ" title="Табела са додељеним бројевима предмета, за евиденцију">⬇ Извези евиденцију (.xlsx)</button>
-      <span id="pillZ" class="pillbar" style="margin-left:6px"></span>
+    <div class="stampa">
+      <div class="stampa-blok">
+        <button class="primary big" id="btnPrintZ">🖨 Записници</button>
+        <div class="sitno"><button id="btnGenZ" class="link">преглед</button> · <button id="btnXlsZ" class="link" title="Табела са додељеним бројевима предмета, за евиденцију">евиденција .xlsx</button></div>
+        <span id="pillZ" class="pillbar"></span>
+      </div>
+      <div class="stampa-blok">
+        <button class="primary big" id="btnPrintR">🖨 Решења</button>
+        <div class="sitno"><button id="btnGenR" class="link">преглед</button> · <button id="btnXlsR" class="link" title="Табела са бројевима решења и именованим управницима">евиденција .xlsx</button></div>
+        <span id="pillR" class="pillbar"></span>
+      </div>
+      <div class="stampa-blok">
+        <button class="primary big" id="btnPrintK">🖨 Коверте</button>
+        <div class="sitno"><button id="btnGenK" class="link">преглед</button> · <select id="fmtK" class="mali">
+          <option value="l2x7" selected>налепнице 2×7</option>
+          <option value="l3x8">налепнице 3×8</option>
+          <option value="c6">коверта C6</option>
+          <option value="dl">коверта DL</option>
+        </select></div>
+        <span id="pillK" class="pillbar"></span>
+      </div>
     </div>
+    <p class="hint">Дугме отвара дијалог за штампу; одредиште <b>Сачувај као PDF</b> даје један PDF са свим документима. Свака зграда је једна страна.</p>
     <div id="statusZ" class="status" style="display:none"></div>
+    <div id="statusR" class="status" style="display:none"></div>
+    <div id="statusK" class="status" style="display:none"></div>
+
     <div id="prevWrapZ" style="display:none;margin-top:14px">
+      <h3>Записници — преглед</h3>
       <div class="scroll"><table class="prev">
         <thead><tr><th style="width:42px">#</th><th>Улица</th><th style="width:70px">Број</th><th style="width:125px">Предмет</th><th style="width:95px">Датум</th><th style="width:90px">Време</th><th>Инспектори</th></tr></thead>
         <tbody id="prevBodyZ"></tbody></table></div>
       <p class="hint" id="prevMoreZ"></p>
     </div>
-  </div>
-</div>
-
-<!-- ============================== ТАБ 3: РЕШЕЊЕ ============================== -->
-<div id="panelR" class="panel">
-  <div class="grid">
-    <div>
-      <div class="card">
-        <h2>Основ за принудну управу</h2>
-        <label for="osnovR">Разлог</label>
-        <select id="osnovR">
-          <option value="mandat" selected>Истекао мандат управника — није изабран нови (чл. 57. ст. 1. т. 2)</option>
-          <option value="nereg">Стамбена заједница није регистрована (чл. 57. ст. 1. т. 1)</option>
-        </select>
-      </div>
-
-      <div class="card">
-        <h2>Регистар професионалних управника</h2>
-        <label for="upravnici">Један управник по реду: <code>име; адреса; ЈМБГ; број лиценце</code></label>
-        <textarea id="upravnici" class="small" placeholder="Петар Петровић; Београда, Земун, улица Главна бр. 1; 0101990710000; 123&#10;(име; адреса у генитиву; ЈМБГ; број лиценце)"></textarea>
-        <p class="hint">У решењу се исписује „из <i>адреса</i>“ — пиши адресу у генитиву, као у примеру. Ако у списку (колона <code>проф. управник</code>) није наведен, узима се први из регистра; може се задати и редни број. ЈМБГ се проверава контролном цифром.</p>
-        <div class="chk" style="margin-top:8px;margin-bottom:0">
-          <input type="checkbox" id="roundRobin">
-          <label for="roundRobin" style="margin:0;color:var(--ink)">Распореди зграде кружно по свим управницима из регистра</label>
-        </div>
-      </div>
-    </div>
-
-    <div>
-      <div class="card">
-        <h2>Бројеви и датуми</h2>
-        <div class="row r21">
-          <div><label for="brRes">Почетни број решења</label><input type="text" id="brRes" value="360-153/2019-6"></div>
-          <div><label for="korakR">Корак</label><input type="number" id="korakR" value="1" min="0"></div>
-        </div>
-        <div class="chk"><input type="checkbox" id="autoNumR" checked><label for="autoNumR" style="margin:0;color:var(--ink)">Аутоматски увећавај број решења и број пријаве</label></div>
-        <div class="row r2">
-          <div><label for="datumRes">Датум решења <a href="#" class="today" data-for="datumRes">данас</a></label><input type="text" id="datumRes" value="11.06.2021"></div>
-          <div><label for="brPrijave">Број пријаве инспектора</label><input type="text" id="brPrijave" value="355-153/2019"></div>
-        </div>
-        <div class="row r2">
-          <div><label for="datumPrijave">Датум пријаве</label><input type="text" id="datumPrijave" value="31.01.2019"></div>
-          <div><label for="inspektorR">Комунални инспектор (номинатив)</label><input type="text" id="inspektorR" value="Милан Антић"></div>
-        </div>
-        <div class="row r2">
-          <div><label for="inspektorGen">Инспектор у генитиву („по пријави Комуналног инспектора …“)</label><input type="text" id="inspektorGen" value="Милана Антића"></div>
-          <div><label for="szVelika">Назив стамбене заједнице у диспозитиву</label>
-            <select id="szVelika"><option value="1" selected>ВЕЛИКИМ СЛОВИМА</option><option value="0">како је уписано</option></select></div>
-        </div>
-        <div class="row r3">
-          <div><label for="brRanijeg">Број ранијег акта (записник/решење)</label><input type="text" id="brRanijeg" value="355-1358/2018"></div>
-          <div><label for="datRanijeg">Датум ранијег акта</label><input type="text" id="datRanijeg" value="06.11.2018"></div>
-          <div><label for="datNadzora">Датум надзора</label><input type="text" id="datNadzora" value="14.03.2018"></div>
-        </div>
-        <div class="chk" style="margin-bottom:0"><input type="checkbox" id="izZapisnika" checked><label for="izZapisnika" style="margin:0;color:var(--ink)">Ако су записници већ генерисани у овој сесији, преузми њихов број и датум као ранији акт</label></div>
-      </div>
-
-      <div class="card">
-        <h2>Орган, такса и потпис</h2>
-        <div class="row r2">
-          <div><label for="mestoR">Насељено место</label><input type="text" id="mestoR" value="БЕОГРАД (ЗЕМУН)"></div>
-          <div><label for="opstinaR">Општина</label><input type="text" id="opstinaR" value="ЗЕМУН"></div>
-        </div>
-        <div class="row r3">
-          <div><label for="taksa">Такса (дин.)</label><input type="text" id="taksa" value="466,00"></div>
-          <div><label for="racun">Жиро рачун</label><input type="text" id="racun" value="840-742251843-73"></div>
-          <div><label for="pozivBr">Позив на број</label><input type="text" id="pozivBr" value="97-35-021"></div>
-        </div>
-        <div class="row r2">
-          <div><label for="funkcija">Функција потписника</label><input type="text" id="funkcija" value="Заменик Регистратора"></div>
-          <div><label for="potpisnik">Име потписника</label><input type="text" id="potpisnik" value="Жељко Ковачевић"></div>
-        </div>
-        <div><label for="sedisteR">Седиште (заглавље)</label><input type="text" id="sedisteR" value="Земун, Магистратски трг бр. 1"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Генерисање решења</h2>
-    <div class="btnbar">
-      <button class="primary" id="btnGenR">Генериши решења</button>
-      <button id="btnPrintR">🖨 Штампај / Сачувај као PDF</button>
-      <button id="btnXlsR" title="Табела са бројевима решења и именованим управницима">⬇ Извези евиденцију (.xlsx)</button>
-      <span id="pillR" class="pillbar" style="margin-left:6px"></span>
-    </div>
-    <div id="statusR" class="status" style="display:none"></div>
     <div id="prevWrapR" style="display:none;margin-top:14px">
+      <h3>Решења — преглед</h3>
       <div class="scroll"><table class="prev">
         <thead><tr><th style="width:42px">#</th><th>Улица</th><th style="width:65px">Број</th><th style="width:130px">Број решења</th><th>Професионални управник</th><th style="width:95px">Лиценца</th><th style="width:130px">Ранији акт</th></tr></thead>
         <tbody id="prevBodyR"></tbody></table></div>
@@ -301,74 +186,130 @@
   </div>
 </div>
 
-<!-- ============================== ТАБ 4: КОВЕРТЕ ============================== -->
-<div id="panelK" class="panel">
-  <div class="grid">
-    <div>
-      <div class="card">
-        <h2>Формат</h2>
-        <label for="fmtK">Шта се штампа</label>
-        <select id="fmtK">
-          <option value="l2x7" selected>Налепнице А4 — 2×7 (70×42,3 mm)</option>
-          <option value="l3x8">Налепнице А4 — 3×8 (70×37 mm)</option>
-          <option value="c6">Коверта C6 (114×162 mm) — директно на коверту</option>
-          <option value="dl">Коверта DL (110×220 mm) — директно на коверту</option>
-        </select>
-        <div class="row r2" style="margin-top:10px">
-          <div><label for="fsK">Величина слова</label><select id="fsK"><option value="10">10 pt</option><option value="11" selected>11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option></select></div>
-          <div><label for="skipK">Прескочи првих N налепница на листу (већ искоришћене)</label><input type="number" id="skipK" value="0" min="0"></div>
-        </div>
-      </div>
+<!-- ============================== ПОДЕШАВАЊА (једном) ============================== -->
+<div id="panelH" class="panel on">
+<dialog id="dlgSettings" class="settings">
+  <form method="dialog" class="settings-head"><h2>Подешавања</h2><button type="submit" class="link">затвори ✕</button></form>
+  <p class="hint">Ово се подешава једном и памти у прегледачу. Мења се само кад се промени орган, такса или потписник.</p>
+
+  <details open>
+    <summary>Основ</summary>
+    <div class="row r2">
+      <div><label for="osnovZ">Записник — шта је утврђено</label>
+        <select id="osnovZ">
+          <option value="mandat" selected>Истекао мандат управника — није изабран нови (чл. 49 и 57. ст. 1. т. 2)</option>
+          <option value="nereg">Стамбена заједница није регистрована (чл. 40 и 57. ст. 1. т. 1)</option>
+        </select></div>
+      <div><label for="osnovR">Решење — разлог принудне управе</label>
+        <select id="osnovR">
+          <option value="mandat" selected>Истекао мандат управника — није изабран нови (чл. 57. ст. 1. т. 2)</option>
+          <option value="nereg">Стамбена заједница није регистрована (чл. 57. ст. 1. т. 1)</option>
+        </select></div>
     </div>
-    <div>
-      <div class="card">
-        <h2>Текст</h2>
-        <label for="tplK">Прималац — шаблон (поља у витичастим заградама)</label>
-        <textarea id="tplK" class="small" style="min-height:90px">Управнику стамбене заједнице
+    <label for="zavrsnaZ">Завршна напомена записника (мења се сама према основу; може се дорадити)</label>
+    <textarea id="zavrsnaZ" class="small" style="min-height:64px"></textarea>
+  </details>
+
+  <details>
+    <summary>Орган, седиште и потписник</summary>
+    <div class="row r2">
+      <div><label for="mestoR">Насељено место</label><input type="text" id="mestoR" value="БЕОГРАД (ЗЕМУН)"></div>
+      <div><label for="opstinaR">Општина</label><input type="text" id="opstinaR" value="ЗЕМУН"></div>
+    </div>
+    <div class="row r2">
+      <div><label for="sedisteKratko">Седиште — заглавље записника</label><input type="text" id="sedisteKratko" value="Земун, Магистратски трг бр. 1"></div>
+      <div><label for="sedisteR">Седиште — заглавље решења</label><input type="text" id="sedisteR" value="Земун, Магистратски трг бр. 1"></div>
+    </div>
+    <div><label for="prijemna">Адреса за подношење пријаве</label><input type="text" id="prijemna" value="ул. Магистратски трг бр.1, соба 111 трећи спрат, у Земуну"></div>
+    <div class="row r2">
+      <div><label for="naselje">Насеље у локативу („у …“)</label><input type="text" id="naselje" value="Земуну"></div>
+      <div><label for="rokDana">Рок за поступање (дана)</label><input type="text" id="rokDana" value="10"></div>
+    </div>
+    <div class="row r2">
+      <div><label for="funkcija">Функција потписника решења</label><input type="text" id="funkcija" value="Заменик Регистратора"></div>
+      <div><label for="potpisnik">Име потписника</label><input type="text" id="potpisnik" value="Жељко Ковачевић"></div>
+    </div>
+    <div class="row r3">
+      <div><label for="taksa">Такса (дин.)</label><input type="text" id="taksa" value="466,00"></div>
+      <div><label for="racun">Жиро рачун</label><input type="text" id="racun" value="840-742251843-73"></div>
+      <div><label for="pozivBr">Позив на број</label><input type="text" id="pozivBr" value="97-35-021"></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Записник — ређе</summary>
+    <div class="row r3">
+      <div><label for="vremeDo">Време завршетка (кад је минута по згради 0)</label><input type="text" id="vremeDo" value="09,30"></div>
+      <div><label for="primeraka">Број примерака</label><input type="text" id="primeraka" value="3"></div>
+      <div><label for="datumLep">Датум лепљења на врата <a href="#" class="today" data-for="datumLep">данас</a></label><input type="text" id="datumLep" value=""></div>
+    </div>
+    <div class="row r2">
+      <div><label for="rokReg">Истек рока за регистрацију (само за нерегистроване)</label><input type="text" id="rokReg" value="14.07.2022"></div>
+      <div><label for="vrsta">Врста надзора</label><select id="vrsta"><option selected>самосталан</option><option>заједнички</option></select></div>
+    </div>
+    <div class="chk"><input type="checkbox" id="autoNum" checked><label for="autoNum">Аутоматски увећавај средњи број предмета</label></div>
+    <div class="chk"><input type="checkbox" id="showSig" checked><label for="showSig">Блок за потпис и М.П.</label></div>
+    <div class="row r2">
+      <div><label for="sigL">Потпис — лево</label><input type="text" id="sigL" value="(потпис надзираног субјекта)"></div>
+      <div><label for="sigR">Потпис — десно</label><input type="text" id="sigR" value="КОМУНАЛНИ ИНСПЕКТОР"></div>
+    </div>
+    <div><label for="fsize">Величина слова</label>
+      <select id="fsize"><option value="10">10 pt</option><option value="10.5">10,5 pt</option><option value="11" selected>11 pt</option><option value="11.5">11,5 pt</option><option value="12">12 pt</option></select></div>
+  </details>
+
+  <details>
+    <summary>Решење — ређе</summary>
+    <div class="chk"><input type="checkbox" id="izZapisnika" checked><label for="izZapisnika">Број и датум ранијег акта узми из записника направљених у овој сесији</label></div>
+    <div class="row r3">
+      <div><label for="brRanijeg">Број ранијег акта (ако нема записника)</label><input type="text" id="brRanijeg" value=""></div>
+      <div><label for="datRanijeg">Датум ранијег акта</label><input type="text" id="datRanijeg" value=""></div>
+      <div><label for="datNadzora">Датум надзора</label><input type="text" id="datNadzora" value=""></div>
+    </div>
+    <div class="row r3">
+      <div><label for="korakR">Корак броја решења</label><input type="number" id="korakR" value="1" min="0"></div>
+      <div><label for="brPrijave">Број пријаве инспектора</label><input type="text" id="brPrijave" value=""></div>
+      <div><label for="datumPrijave">Датум пријаве</label><input type="text" id="datumPrijave" value=""></div>
+    </div>
+    <div class="row r2">
+      <div><label for="inspektorGen">Инспектор у генитиву (празно = сам)</label><input type="text" id="inspektorGen" value=""></div>
+      <div><label for="szVelika">Назив заједнице у диспозитиву</label>
+        <select id="szVelika"><option value="1" selected>ВЕЛИКИМ СЛОВИМА</option><option value="0">како је уписано</option></select></div>
+    </div>
+    <div class="chk"><input type="checkbox" id="autoNumR" checked><label for="autoNumR">Аутоматски увећавај број решења и број пријаве</label></div>
+    <div class="chk"><input type="checkbox" id="roundRobin"><label for="roundRobin">Распореди зграде кружно по свим управницима из списка</label></div>
+  </details>
+
+  <details>
+    <summary>Коверте / налепнице</summary>
+    <div class="row r2">
+      <div><label for="fsK">Величина слова</label><select id="fsK"><option value="10">10 pt</option><option value="11" selected>11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option></select></div>
+      <div><label for="skipK">Прескочи првих N налепница на листу</label><input type="number" id="skipK" value="0" min="0"></div>
+    </div>
+    <label for="tplK">Прималац — шаблон</label>
+    <textarea id="tplK" class="small" style="min-height:80px">Управнику стамбене заједнице
 {улица} {број}
 11080 Земун</textarea>
-        <p class="hint">Поља: <code>{улица}</code> <code>{број}</code> <code>{назив}</code> <code>{коверат}</code> (колона „Адреса за коверат“ из евиденције) <code>{управник}</code> <code>{предмет}</code> (број предмета из генерисаних записника).</p>
-        <label for="posK" style="margin-top:10px">Пошиљалац (празно = без пошиљаоца)</label>
-        <textarea id="posK" class="small" style="min-height:70px">ГО Земун — Одсек за комуналну инспекцију
+    <p class="hint">Поља: <code>{улица}</code> <code>{број}</code> <code>{назив}</code> <code>{коверат}</code> <code>{управник}</code> <code>{предмет}</code></p>
+    <label for="posK">Пошиљалац (празно = без)</label>
+    <textarea id="posK" class="small" style="min-height:60px">ГО Земун — Одсек за комуналну инспекцију
 Магистратски трг 1, 11080 Земун</textarea>
-      </div>
-    </div>
-  </div>
-  <div class="card">
-    <h2>Генерисање коверата</h2>
-    <div class="btnbar">
-      <button class="primary" id="btnGenK">Генериши</button>
-      <button id="btnPrintK">🖨 Штампај</button>
-      <span id="pillK" class="pillbar" style="margin-left:6px"></span>
-    </div>
-    <div id="statusK" class="status" style="display:none"></div>
-    <p class="hint">У дијалогу за штампу: маргине <b>Нема</b>, размера 100%, искључи заглавља и подножја. За коверте изабери одговарајућу величину папира у штампачу.</p>
-  </div>
-</div>
+  </details>
 
-<!-- ============================== ТАБ 5: УПУТСТВО ============================== -->
-<div id="panelH" class="panel">
-  <div class="card doc">
-    <h2>Упутство за рад</h2>
-    <ol>
-      <li><b>Списак зграда</b> — учитај извоз из евиденције (<code>.xlsx</code>) или налепи адресе. Списак остаје сачуван у прегледачу и после затварања.</li>
-      <li><b>Означи</b> зграде за које се данас раде документи (филтер по улици или по редним бројевима, па „Означи приказане“).</li>
-      <li><b>Записници</b> — подеси датум, инспекторе, почетни број предмета и основ (истекао мандат / нерегистрована). „Генериши“ па „Штампај“. Свака зграда је једна страна А4.</li>
-      <li><b>Извези евиденцију</b> — табела са додељеним бројевима предмета по адреси, за архиву и унос у евиденцију.</li>
-      <li><b>Решења</b> — исти списак, исти основ. Ако су записници генерисани у сесији, њихов број и датум се уписују као ранији акт.</li>
-      <li><b>Коверте / налепнице</b> — адресе за доставу, са пољем „Адреса за коверат“ из евиденције ако постоји.</li>
-      <li><b>Сачувај пројекат</b> (горе десно) — списак и сва подешавања у један <code>.json</code> фајл, за архиву акције или да колега настави рад на другом рачунару.</li>
-    </ol>
-    <h3>Штампа у PDF</h3>
-    <p>Дугме <i>Штампај</i> отвара дијалог прегледача. Одредиште <b>Сачувај као PDF</b> даје један PDF са свим документима. Маргине оставити <i>Подразумеване</i> (за коверте <i>Нема</i>), искључити „Заглавља и подножја“.</p>
-    <h3>Формат табеле</h3>
-    <p>Препознате колоне (ћирилица или латиница): <code>улица</code>, <code>број</code> или заједно <code>адреса</code>; <code>назив заједнице</code>; <code>адреса за коверат</code>; <code>управник</code> (уписани, стари); <code>мандат до</code>; <code>последње решење</code>; <code>датум регистрације</code>; <code>матични број</code>; <code>ПИБ</code>; <code>проф. управник</code> (кога именовати); <code>број предмета</code>; <code>датум</code>; <code>време од</code>; <code>време до</code>; <code>инспектори</code> (<code>Име Презиме 4246 / Име Презиме 4272</code>); <code>број решења</code>; <code>број пријаве</code>; <code>датум пријаве</code>; <code>број ранијег решења</code>; <code>датум ранијег решења</code>; <code>датум надзора</code>.</p>
-    <h3>Подаци и безбедност</h3>
-    <p>Апликација ради у потпуности у прегледачу. Ништа се не шаље ни на какав сервер — спискови, ЈМБГ управника и подешавања остају на рачунару корисника (у меморији прегледача). Ради и без интернета. Дугме „Почетне вредности“ брише све сачуване податке са овог рачунара.</p>
-    <h3>Правна напомена</h3>
-    <p>Текст за основ „истекао мандат“ је израђен по узору на постојеће обрасце за нерегистроване заједнице (чл. 49. и чл. 57. ст. 1. т. 2 Закона о становању и одржавању зграда). Пре прве масовне употребе нека га прегледа надлежни инспектор / правна служба; све реченице су у шаблону и лако се мењају.</p>
-    <p class="hint">Верзија <span id="ver"></span></p>
-  </div>
+  <details>
+    <summary>Упутство и напомене</summary>
+    <div class="doc">
+      <ol>
+        <li><b>Списак</b> — учитај извоз из евиденције. Означи зграде за данас.</li>
+        <li><b>Данас</b> — датум, први број предмета, инспектори. За решења: датум, први број, ко се именује.</li>
+        <li><b>Штампај</b> — записници, решења, коверте. У дијалогу: „Сачувај као PDF“; за коверте маргине <i>Нема</i>.</li>
+      </ol>
+      <p><b>Подаци:</b> све ради у прегледачу, ништа се не шаље нигде. „Сачувај“ горе десно прави један фајл са списком и подешавањима — за архиву или за колегу.</p>
+      <p><b>Правна напомена:</b> текст за основ „истекао мандат“ израђен је по узору на обрасце за нерегистроване заједнице (чл. 49. и чл. 57. ст. 1. т. 2 Закона о становању). Пре прве масовне употребе нека га прегледа надлежни инспектор / правна служба.</p>
+      <div class="btnbar"><button id="btnReset" type="button" title="Обриши списак и врати сва подешавања">↺ Почетне вредности</button></div>
+      <p class="hint">Верзија <span id="ver"></span></p>
+    </div>
+  </details>
+</dialog>
 </div>
 
 </div>
@@ -377,5 +318,6 @@
 <style id="pageStyle"></style>
 
 <script src="js/app.js"></script>
+<script src="js/koraci.js"></script>
 </body>
 </html>

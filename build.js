@@ -6,7 +6,9 @@ for(const f of ["index.html","manifest.webmanifest","sw.js","css","js","icons","
 
 let html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const css=fs.readFileSync(path.join(root,"css/app.css"),"utf8");
+const cssKoraci=fs.readFileSync(path.join(root,"css/koraci.css"),"utf8");
 const app=fs.readFileSync(path.join(root,"js/app.js"),"utf8");
+const koraci=fs.readFileSync(path.join(root,"js/koraci.js"),"utf8");
 const xlsx=fs.readFileSync(path.join(root,"js/vendor/xlsx.full.min.js"),"utf8");
 const icon=fs.readFileSync(path.join(root,"icons/icon.svg"),"utf8");
 

@@ -551,12 +551,19 @@
       var ran=o.brRanijeg||(izZ&&o._predmet)||$("brRanijeg").value.trim();
       var datRan=o.datRanijeg||(izZ&&o._predmet&&o._datumZ)||$("datRanijeg").value.trim();
       var datN=o.datNadzora||(izZ&&o._datumZ)||$("datNadzora").value.trim();
+      /* Пријава инспектора (22.08.2026): кад број пријаве није уписан, пријава
+         ЈЕ записник из ове сесије — исти број и датум. Раније је ту стајао
+         измишљени пример (355-153/2019) који би се одштампао као прави; без
+         примера остајала је рупа „под бројем  од  године“. */
+      var pocetniBrPr=$("brPrijave").value.trim();
+      var brPr=o.brPrijave||(pocetniBrPr?ap:((izZ&&o._predmet)||ap));
+      var datPr=o.datPrijave||$("datumPrijave").value.trim()||(izZ&&o._datumZ)||$("datumRes").value.trim();
       return { src:o, ulica:o.ulica, broj:o.broj, up:u, mb:o.mb, stariUpravnik:o.stariUpravnik, mandatDo:o.mandatDo,
-        brRes:o.brRes||ar, brPrijave:o.brPrijave||ap,
-        datPrijave:o.datPrijave||$("datumPrijave").value.trim(),
+        brRes:o.brRes||ar, brPrijave:brPr,
+        datPrijave:datPr,
         brRanijeg:ran, datRanijeg:datRan, datNadzora:datN,
         datumRes:$("datumRes").value.trim(), inspektor:$("inspektorR").value.trim(),
-        inspektorGen:$("inspektorGen").value.trim()||$("inspektorR").value.trim() };
+        inspektorGen:$("inspektorGen").value.trim()||uGenitiv($("inspektorR").value.trim()) };
     });
     setOut(recR.map(function(r){ return buildResenje(r,cfg); }).join(""),"R","");
 
@@ -643,12 +650,22 @@
 
   var genDirty=false;
   $("inspektorGen").addEventListener("input",function(){ genDirty=true; });
+  /* Генитив имена и презимена (22.08.2026, допуњено за женска имена).
+     Раније: „Драгана Тарбук“ → „Драгана Тарбука“ — мушко правило на женском
+     имену. Сада се род чита из ИМЕНА (прве речи): ако се завршава на -а,
+     то је женско име → -е, а презиме се НЕ мења (Тарбук, Ковачевић остају).
+     Мушко: Милан Антић → Милана Антића. Није савршено (Никола, Саша), али
+     погађа огромну већину; за остало постоји поље „у генитиву“. */
   function uGenitiv(full){
-    return String(full||"").trim().split(/\s+/).map(function(w){
-      if(/ић$/.test(w)) return w+"а";
-      if(/[аА]$/.test(w)) return w.slice(0,-1)+"е";
-      if(/[оеиуО]$/.test(w)) return w.slice(0,-1)+"а";
-      return w+"а";
+    var w=String(full||"").trim().split(/\s+/);
+    if(!w.length||!w[0]) return "";
+    var zensko=/[аА]$/.test(w[0]);
+    return w.map(function(x,i){
+      if(zensko) return i===0 ? x.slice(0,-1)+"е" : x;
+      if(/ић$/.test(x)) return x+"а";
+      if(/[аА]$/.test(x)) return x.slice(0,-1)+"е";
+      if(/[оеиуО]$/.test(x)) return x.slice(0,-1)+"а";
+      return x+"а";
     }).join(" ");
   }
   $("inspektorR").addEventListener("input",function(){ if(!genDirty) $("inspektorGen").value=uGenitiv($("inspektorR").value); });
