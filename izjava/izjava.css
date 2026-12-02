@@ -54,7 +54,21 @@ details.pods .unutra{margin-top:12px}
 .rec .vrh input[type=checkbox]{width:auto}
 .rec .upoz{grid-column:1/-1;font-size:12px;color:var(--warn);margin-top:2px}
 .rec input.los{border-color:#dc2626;background:#fef2f2}
-.rec img.veliki{grid-column:1/-1;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;cursor:zoom-out;background:#fff}
+
+/* плутајући панел са скеном — фиксиран десно, види се док се куца у поља */
+#lupa{position:fixed;top:12px;right:12px;bottom:12px;width:min(46vw,760px);z-index:60;
+  background:#fff;border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 10px 36px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}
+#lupa .glava{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:8px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:13px;background:var(--accent-soft)}
+#lupa .glava button{padding:4px 10px;font-size:12.5px}
+#lupa .telo{overflow:auto;flex:1;background:#eceef1}
+#lupa .telo img{width:100%;display:block}
+body.lupa-otvorena .wrap{margin:0 calc(min(46vw,760px) + 28px) 0 16px;max-width:none}
+@media (max-width:900px){
+  #lupa{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:52vh}
+  body.lupa-otvorena .wrap{margin:0 auto;padding-bottom:54vh;max-width:1100px}
+}
 
 /* ================= ШТАМПА — скениран образац + подаци преко (модел: ТЕСТ.pdf) ================= */
 #out{display:none}

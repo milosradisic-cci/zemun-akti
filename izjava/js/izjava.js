@@ -43,6 +43,10 @@
   /* ---------- ЈМБГ ---------- */
   function jmbgOk(j){
     if(!/^\d{13}$/.test(j)) return false;
+    /* датум у ЈМБГ мора бити могућ (одбацује погрешна OCR читања која случајно прођу контролну цифру) */
+    var dd=+j.slice(0,2), mm=+j.slice(2,4), yyy=+j.slice(4,7);
+    if(dd<1||dd>31||mm<1||mm>12) return false;
+    if(!(yyy>=880||yyy<=30)) return false;      /* рођени 1880–2030 */
     var d=j.split("").map(Number);
     var s=7*(d[0]+d[6])+6*(d[1]+d[7])+5*(d[2]+d[8])+4*(d[3]+d[9])+3*(d[4]+d[10])+2*(d[5]+d[11]);
     var k=11-(s%11); if(k>9) k=0;
@@ -61,6 +65,7 @@
     var w=[];
     if(!String(r.ime||"").trim()) w.push("име није прочитано — упиши ручно");
     else if(r.ime.trim().split(/\s+/).length>2) w.push("име има више од две речи — провери, OCR уме да убаци вишак");
+    else if(r.ime.trim().split(/\s+/).length<2) w.push("недостаје име или презиме — допуни са скена");
     if(!r.jmbg) w.push("ЈМБГ није прочитан — упиши ручно");
     else if(!jmbgOk(r.jmbg)) w.push("ЈМБГ не пролази контролну цифру — прекуцај са штампе");
     else if(r.datRodj&&jmbgDatum(r.jmbg)!==r.datRodj) w.push("датум рођења се не слаже са ЈМБГ — провери оба");
@@ -98,8 +103,36 @@
       workerPath:base+"vendor/worker.min.js",
       corePath:base+"vendor/",
       langPath:base+"vendor/lang/"
-    }).then(function(w){ _worker=w; return w; });
+    }).then(function(w){
+      return w.setParameters({user_defined_dpi:"300",preserve_interword_spaces:"1"})
+        .then(function(){ _worker=w; return w; });
+    });
     return _workerP;
+  }
+
+  /* локална (адаптивна) бинаризација — чисти сенке/шум са фотографија пре OCR-а */
+  function binarizuj(c){
+    var w=c.width,h=c.height;
+    var img=c.getContext("2d").getImageData(0,0,w,h),d=img.data;
+    var g=new Uint8Array(w*h);
+    for(var i=0,j=0;i<d.length;i+=4,j++) g[j]=(d[i]*3+d[i+1]*6+d[i+2])/10|0;
+    var W=w+1, integ=new Float64Array(W*(h+1));
+    for(var y=0;y<h;y++){ var rs=0;
+      for(var x=0;x<w;x++){ rs+=g[y*w+x]; integ[(y+1)*W+x+1]=integ[y*W+x+1]+rs; } }
+    var win=Math.max(16,(w/40)|0), t=0.80;
+    var out=document.createElement("canvas"); out.width=w; out.height=h;
+    var octx=out.getContext("2d"), oimg=octx.createImageData(w,h), od=oimg.data;
+    for(var y2=0;y2<h;y2++){
+      var y0=Math.max(0,y2-win),y1=Math.min(h-1,y2+win);
+      for(var x2=0;x2<w;x2++){
+        var x0=Math.max(0,x2-win),x1=Math.min(w-1,x2+win);
+        var area=(x1-x0+1)*(y1-y0+1);
+        var sum=integ[(y1+1)*W+x1+1]-integ[y0*W+x1+1]-integ[(y1+1)*W+x0]+integ[y0*W+x0];
+        var v=g[y2*w+x2]<(sum/area)*t?0:255;
+        var k=(y2*w+x2)*4; od[k]=od[k+1]=od[k+2]=v; od[k+3]=255;
+      }
+    }
+    octx.putImageData(oimg,0,0); return out;
   }
 
   function fileToCanvas(f){
@@ -119,7 +152,7 @@
         });
       });
     }).then(function(bmp){
-      var w=bmp.width,h=bmp.height,max=2200,sc=Math.min(1,max/Math.max(w,h));
+      var w=bmp.width,h=bmp.height,max=2600,sc=Math.min(1,max/Math.max(w,h));
       var c=document.createElement("canvas"); c.width=Math.round(w*sc); c.height=Math.round(h*sc);
       var ctx=c.getContext("2d");
       ctx.filter="grayscale(1) contrast(1.25)";
@@ -141,7 +174,9 @@
         });
         var txt=out.join("\n");
         if(txt.replace(/\s/g,"").length>80 && /JMBG|ЈМБГ/i.test(txt)) return {text:txt,canvas:null,page:page};
-        var vp=page.getViewport({scale:2.4});
+        var vp1=page.getViewport({scale:1});
+        var sk=Math.max(2.4,Math.min(3.4,2600/Math.max(vp1.width,vp1.height)));
+        var vp=page.getViewport({scale:sk});
         var c=document.createElement("canvas"); c.width=vp.width; c.height=vp.height;
         return page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise.then(function(){ return {text:null,canvas:c}; });
       });
@@ -171,8 +206,12 @@
         }catch(e){}
       }
       var pt=res.text?Promise.resolve(res.text)
-        :(r.status="OCR…",render(),getWorker().then(function(w){ return w.recognize(res.canvas); }).then(function(o){ return o.data.text; }));
+        :(r.status="OCR…",render(),getWorker().then(function(w){
+            var ocrC; try{ ocrC=binarizuj(res.canvas); }catch(e){ ocrC=res.canvas; }
+            return w.recognize(ocrC);
+          }).then(function(o){ return o.data.text; }));
       return pt.then(function(text){
+        r._txt=text;
         var p=parsePrintout(text);
         ["ime","datRodj","jmbg","mesto","adresa","dok"].forEach(function(k){ r[k]=p.rec[k]; });
         r.warn=p.warn; r.status="✓"; render();
@@ -194,11 +233,19 @@
     var lines=t.split(/\r?\n/).map(function(s){return s.replace(/\s+/g," ").trim();}).filter(Boolean);
     var d={prezime:"",imeL:"",datRodj:"",preb:"",jmbg:"",brDok:"",datIzd:"",izdaje:"",pol:""};
 
-    var r=nadjiLiniju(lines,/Prezime\s*[:;]?\s*(.{2,})$/i); if(r) d.prezime=r.m[1];
-    r=nadjiLiniju(lines,/^Ime\s*[:;]?\s*(.{2,})$/i,/roditelj/i); if(r) d.imeL=r.m[1];
+    var iPrez=-1;
+    var r=nadjiLiniju(lines,/Prezime\s*[:;]?\s*(.{2,})$/i); if(r){ d.prezime=r.m[1]; iPrez=r.i; }
+    /* „Ime“ етикету OCR зна да изобличи („те:“, „1me:“) — шири шаблон + резерва: ред одмах испод презимена */
+    r=nadjiLiniju(lines,/^[^:;]{0,4}[mмт][eе]\s*[:;]\s*(.{2,})$/i,/roditelj|родитељ/i);
+    if(r) d.imeL=r.m[1];
+    else if(iPrez>=0&&lines[iPrez+1]&&!/roditelj|родитељ/i.test(lines[iPrez+1])){
+      var mIme=lines[iPrez+1].match(/[:;]\s*(.{2,})$/);
+      if(mIme) d.imeL=mIme[1];
+    }
     r=nadjiLiniju(lines,/ro[đd]enja\s*[:;]?\s*([\d .,]{6,})/i,/promene|izdav/i);
     if(r){ var dr=r.m[1].match(/(\d{1,2})\s*[.,]\s*(\d{1,2})\s*[.,]\s*(\d{4})/); if(dr) d.datRodj=pad2(+dr[1])+"."+pad2(+dr[2])+"."+dr[3]; }
-    r=nadjiLiniju(lines,/Prebivali[šs]te?\s*[:;]?\s*(.{4,})$/i); if(r) d.preb=r.m[1];
+    r=nadjiLiniju(lines,/Prebivali[šs]te?(?:\s+i\s+adresa(?:\s+stana)?)?\s*[:;]?\s*(.{4,})$/i);
+    if(r) d.preb=r.m[1].replace(/^i\s+adresa\s+(stana\s+)?/i,"");
     r=nadjiLiniju(lines,/(?:JMBG|ЈМБГ)\s*[:;]?\s*([\dOoОоIilІ ]{10,20})/i);
     if(r) d.jmbg=cifre(r.m[1]).slice(0,13);
     if(!jmbgOk(d.jmbg)){
@@ -220,10 +267,24 @@
     rec.jmbg=d.jmbg;
     rec.datRodj=d.datRodj||jmbgDatum(d.jmbg);
     var delovi=d.preb.split(/\s*,\s*/).map(function(x){return toCyr(x).toUpperCase();});
+    /* OCR зна зарез да прочита као тачку: „BEOGRAD. ZEMUN, …“ → раздвоj и то */
+    if(delovi.length===2&&/\.\s/.test(delovi[0])){
+      var gg=delovi[0].split(/\.\s+/); delovi=[gg[0].replace(/\.$/,""),gg.slice(1).join(" "),delovi[1]];
+    }
     var grad=delovi[0]||"", opstina=delovi.length>2?delovi[1]:"", ulica=delovi[delovi.length-1]||"";
     rec.mesto=opstina&&opstina!==grad?(opstina+", "+grad):grad;   // „ЗЕМУН, БЕОГРАД“
-    rec.adresa=ulica;                                            // адреса као на ЛК („КЕЈ ОСЛОБОЂЕЊА 013 Ц/202“)
-    rec.dok=[d.brDok,d.datIzd,toCyr(d.izdaje).toUpperCase()].filter(Boolean).join(", ");
+    /* адреса као на ЛК („КЕЈ ОСЛОБОЂЕЊА 013 Ц/202“); иза броја задржи највише
+       један једнословни улаз — све даље је OCR реп („027 НИН“ → „027“) */
+    var at=ulica.split(/\s+/), ad=[], posleBroja=false;
+    for(var ai=0;ai<at.length;ai++){
+      if(posleBroja){ if(at[ai].length===1&&/[А-ШЂЈЉЊЋЏA-Z0-9]/i.test(at[ai])) ad.push(at[ai]); break; }
+      ad.push(at[ai]);
+      if(/\d/.test(at[ai])) posleBroja=true;
+    }
+    rec.adresa=ad.join(" ");
+    /* издавалац: сеци на првом знаку који није слово/размак („ПС ВОЖДОВАЦ ? СЈ…“ → „ПС ВОЖДОВАЦ“) */
+    var izd=toCyr(d.izdaje).toUpperCase().split(/[^А-ШЂЈЉЊЋЏA-Z ]/)[0].replace(/\s+/g," ").trim();
+    rec.dok=[d.brDok,d.datIzd,izd].filter(Boolean).join(", ");
 
     return {rec:rec,warn:proveri(rec),sirovo:d};
   }
@@ -257,8 +318,7 @@
           polje(r,"adresa","Адреса","f3")+
           polje(r,"dok","Документ (ЛК бр., изд., ПС)","f4")+
           '<div class="upoz"'+(r.warn.length?'':' style="display:none"')+'>⚠ '+esc(r.warn.join(" · "))+'</div>'+
-        '</div>'+
-        (r.show&&r.slika?'<img class="veliki" src="'+r.slika+'" alt="Скен" title="Клик → затвори">':'');
+        '</div>';
       el.appendChild(div);
     });
     pills();
@@ -312,23 +372,34 @@
     var t=e.target; if(t.dataset.k!=="sel") return;
     var r=records.find(function(x){return x.id===+t.dataset.id;}); if(r){ r.sel=t.checked; render(); }
   });
+  /* плутајући панел са скеном — стоји фиксно десно док се куца у поља */
+  var lupaId=0;
+  function zatvoriLupu(){
+    lupaId=0; var el=$("lupa"); if(el) el.remove();
+    document.body.classList.remove("lupa-otvorena");
+  }
+  function otvoriLupu(r){
+    if(!r.slika) return;
+    if(lupaId===r.id){ zatvoriLupu(); return; }
+    zatvoriLupu(); lupaId=r.id;
+    var el=document.createElement("div"); el.id="lupa"; el.className="noprint";
+    el.innerHTML='<div class="glava"><span>'+esc(r.naziv)+'</span><button type="button" id="lupaX" title="Затвори">✕ затвори</button></div>'+
+      '<div class="telo"><img src="'+r.slika+'" alt="Скен"></div>';
+    document.body.appendChild(el);
+    document.body.classList.add("lupa-otvorena");
+    el.querySelector("#lupaX").addEventListener("click",zatvoriLupu);
+  }
   $("lista").addEventListener("click",function(e){
-    var img=e.target.closest("img.thumb,img.veliki");
+    var img=e.target.closest("img.thumb");
     if(img){
       var kart=img.closest(".rec"); if(!kart) return;
       var rr=records.find(function(x){return x.id===+kart.dataset.rid;});
-      if(rr&&rr.slika){
-        rr.show=!rr.show; render();
-        if(rr.show){
-          var v=document.querySelector('.rec[data-rid="'+rr.id+'"] img.veliki');
-          if(v) v.scrollIntoView({behavior:"smooth",block:"nearest"});
-        }
-      }
+      if(rr) otvoriLupu(rr);
       return;
     }
     var b=e.target.closest("button"); if(!b) return;
     var r=records.find(function(x){return x.id===+b.dataset.id;}); if(!r) return;
-    if(b.dataset.a==="del"){ records=records.filter(function(x){return x!==r;}); render(); }
+    if(b.dataset.a==="del"){ if(lupaId===r.id) zatvoriLupu(); records=records.filter(function(x){return x!==r;}); render(); }
     if(b.dataset.a==="print1"){ stampaj([r],true); }
   });
 
@@ -375,7 +446,7 @@
   $("btnRucno").addEventListener("click",function(){ novaKartica("",""); });
   $("btnObrisiSve").addEventListener("click",function(){
     if(records.length&&!confirm("Обрисати све унете бираче ("+records.length+")?")) return;
-    records=[]; render(); $("out").innerHTML=""; $("out").classList.remove("on"); setStatus("");
+    records=[]; zatvoriLupu(); render(); $("out").innerHTML=""; $("out").classList.remove("on"); setStatus("");
   });
 
   /* ---------- штампа ---------- */
