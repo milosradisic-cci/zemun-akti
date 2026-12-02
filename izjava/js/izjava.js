@@ -25,7 +25,7 @@
     return out;
   }
   function toLat(s){ if(!s) return s; var out=""; for(var i=0;i<s.length;i++){ var c=s[i]; out+=(LAT[c]!==undefined?LAT[c]:c); } return out; }
-  function uPismo(s){ return cfg().pismo==="lat"?toLat(s):toCyr(s); }
+
   function titleCase(s){
     s=String(s||"").trim();
     if(!s||s!==s.toUpperCase()||s===s.toLowerCase()) return s;
@@ -56,13 +56,13 @@
   }
 
   /* ---------- подешавања ---------- */
-  var POLJA=["predlagac1","predlagac2","kandidat","datumIzbora","naknada","overiteljIme","overiteljAdresa","mestoOvere","datumOvere","pismo"];
+  var POLJA=["mestoOvere"];
   function cfg(){ var o={}; POLJA.forEach(function(k){ o[k]=$(k).value; }); return o; }
   function saveCfg(){ try{ localStorage.setItem(LS,JSON.stringify(cfg())); }catch(e){} }
   try{ var saved=JSON.parse(localStorage.getItem(LS)||"null");
     if(saved) POLJA.forEach(function(k){ if(saved[k]!=null) $(k).value=saved[k]; }); }catch(e){}
   POLJA.forEach(function(k){ $(k).addEventListener("input",saveCfg); $(k).addEventListener("change",saveCfg); });
-  $("danas").addEventListener("click",function(e){ e.preventDefault(); var d=new Date(); $("datumOvere").value=pad2(d.getDate())+"."+pad2(d.getMonth()+1)+"."; saveCfg(); });
+
 
   function setStatus(msg,kind){
     var el=$("statusG"); el.style.display=msg?"block":"none"; el.textContent=msg||"";
@@ -164,16 +164,16 @@
     r=nadjiLiniju(lines,/Dokument izdaje\s*[:;]?\s*(.{3,})$/i); if(r) d.izdaje=r.m[1];
     r=nadjiLiniju(lines,/^Pol\s*[:;]?\s*([MŽZМЖ])/i); if(r) d.pol=r.m[1];
 
-    /* састави поља за образац */
+    /* састави поља по моделу (ТЕСТ.pdf): све ВЕЛИКИМ СЛОВИМА, ћирилицом, као на ЛК */
     var rec={};
-    rec.ime=imeCase(d.imeL+" "+d.prezime);
+    rec.ime=toCyr(d.imeL+" "+d.prezime).toUpperCase().replace(/\s+/g," ").trim();
     rec.jmbg=d.jmbg;
     rec.datRodj=d.datRodj||jmbgDatum(d.jmbg);
-    var delovi=d.preb.split(/\s*,\s*/), grad=delovi[0]||"", ulica=delovi[delovi.length-1]||"";
-    var um=ulica.match(/^(.*?)[\s]+0*(\d+[A-Za-zА-Ша-шĆćČčŠšŽžĐđ]*)\s*$/);
-    rec.mesto=titleCase(grad);
-    rec.adresa=um?(titleCase(um[1])+" "+um[2].toUpperCase().replace(/^0+/,"")):titleCase(ulica);
-    rec.dok=(d.brDok?("лична карта бр. "+d.brDok):"лична карта")+(d.datIzd?", изд. "+d.datIzd:"")+(d.izdaje?", "+d.izdaje.toUpperCase():"");
+    var delovi=d.preb.split(/\s*,\s*/).map(function(x){return toCyr(x).toUpperCase();});
+    var grad=delovi[0]||"", opstina=delovi.length>2?delovi[1]:"", ulica=delovi[delovi.length-1]||"";
+    rec.mesto=opstina&&opstina!==grad?(opstina+", "+grad):grad;   // „ЗЕМУН, БЕОГРАД“
+    rec.adresa=ulica;                                            // адреса као на ЛК („КЕЈ ОСЛОБОЂЕЊА 013 Ц/202“)
+    rec.dok=[d.brDok,d.datIzd,toCyr(d.izdaje).toUpperCase()].filter(Boolean).join(", ");
 
     /* провере */
     if(!rec.ime) warn.push("име није прочитано");
@@ -273,7 +273,7 @@
       return getWorker().then(function(w){ return w.recognize(res.canvas); }).then(function(o){ return o.data.text; });
     }).then(function(text){
       var p=parsePrintout(text);
-      ["ime","datRodj","jmbg","mesto","adresa","dok"].forEach(function(k){ r[k]=uPismo(p.rec[k])||p.rec[k]; });
+      ["ime","datRodj","jmbg","mesto","adresa","dok"].forEach(function(k){ r[k]=p.rec[k]; });
       r.jmbg=p.rec.jmbg; r.warn=p.warn; r.status="✓"; render();
     }).catch(function(err){
       r.status="грешка"; r.warn=["фајл није прочитан: "+err.message]; render();
@@ -293,7 +293,7 @@
   /* ---------- штампа ---------- */
   function stampaj(lista,odmah){
     if(!lista.length){ setStatus("Нема означених бирача за штампу.","err"); return; }
-    var s=cfg(); s.godina="2026."; s.broj="";
+    var s=cfg();
     var html=lista.map(function(r){
       var d={ime:r.ime,jmbg:r.jmbg,datRodj:r.datRodj,mesto:r.mesto,adresa:r.adresa,dok:r.dok};
       return buildIzjava(d,s);

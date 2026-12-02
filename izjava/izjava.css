@@ -49,53 +49,24 @@ details.pods .unutra{margin-top:12px}
 .rec .upoz{grid-column:1/-1;font-size:12px;color:var(--warn);margin-top:2px}
 .rec input.los{border-color:#dc2626;background:#fef2f2}
 
-/* ================= ШТАМПА — Образац ИПР-3/26 ================= */
+/* ================= ШТАМПА — скениран образац + подаци преко (модел: ТЕСТ.pdf) ================= */
 #out{display:none}
-.izj{font-family:Arial,Helvetica,sans-serif;font-size:11pt;font-weight:bold;line-height:1.22;color:#000;background:#fff;position:relative}
-.izj .obr{text-align:right;font-weight:bold;margin-bottom:3mm}
-.izj h1{text-align:center;font-size:16pt;letter-spacing:6px;margin:0 0 1.5mm;font-weight:bold}
-.izj h2{text-align:center;font-size:12.5pt;margin:0 0 4mm;font-weight:bold}
-.izj p{margin:0}
-.izj .c{text-align:center}
-.izj .b{font-weight:bold}
-.izj .pod{font-weight:bold;letter-spacing:.5px;margin-bottom:2mm}
-.izj .fld{margin:0 0 2mm}
-.izj .fld .v{min-height:5.2mm;padding:0 2mm;font-weight:bold}
-.izj .fld .line{border-top:1.2px solid #000}
-.izj .cap{font-size:8pt;font-style:italic;font-weight:normal;margin-top:.4mm}
-.izj .kand{font-size:13pt;letter-spacing:1px}
-.izj .birac{font-weight:bold;letter-spacing:4px;margin:3.5mm 0 2.5mm !important;padding-left:14mm}
-.izj .blok{width:62%;padding-left:14mm}
-.izj .blok .fld{margin-bottom:2.6mm}
-.izj .blok .fld .v{text-align:center;font-weight:bold}
-.izj .blok.desno{width:52%;margin-left:auto;padding:0}
-.izj .jmbg{display:inline-flex}
-.izj .bx{width:6.6mm;height:7mm;border:1px solid #000;margin-left:-1px;display:inline-flex;align-items:center;justify-content:center;font-weight:bold}
-.izj .bx:first-child{margin-left:0}
-.izj .ov{margin:0 0 1.2mm;font-weight:bold}
-.izj .ib{display:inline-block;text-align:center;vertical-align:bottom;min-width:52mm}
-.izj .ib.uzi{min-width:30mm}
-.izj .ib.siri{min-width:110mm}
-.izj .ib.kraj{min-width:78mm}
-.izj .ib .v{display:block;border-bottom:1.2px solid #000;padding:0 2mm;min-height:5mm}
-.izj .ib .cap{display:block}
-.izj .nakn{margin:2mm 0 0;text-align:justify;font-weight:bold;font-size:10pt;line-height:1.3}
-.izj .podn{display:flex;justify-content:space-between;align-items:flex-end;margin-top:3mm}
-.izj .podn .l{font-weight:bold}
-.izj .podn .l .ib{min-width:34mm}
-.izj .podn .r{display:flex;gap:16mm;font-size:9pt;font-style:italic;padding-bottom:1mm}
-.izj .nap{font-size:8.5pt;margin-top:3mm;line-height:1.3}
+/* Слика обрасца се штампа широка 171,4 mm (= 485,88 pt, као у моделу), лево 20 mm, врх 6,3 mm */
+.izj{position:relative;width:171.4mm;height:266.3mm;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#000}
+.izj .pozadina{position:absolute;inset:0;width:100%;height:100%}
+.izj .pv{position:absolute;white-space:nowrap;line-height:1;transform:translateY(-78%)}
+.izj .pvd{transform:translate(-50%,-78%)}
 
 @media screen{
   #out.on{display:block;margin-top:8px}
-  .izj{width:210mm;min-height:280mm;margin:0 auto 22px;padding:12mm 16mm;box-shadow:0 1px 6px rgba(0,0,0,.18);border-radius:2px}
+  .izj{margin:0 auto 22px;box-shadow:0 1px 6px rgba(0,0,0,.18);border-radius:2px}
 }
 @media print{
   body{background:#fff}
   .noprint{display:none !important}
   #out{display:block !important}
   .wrap{max-width:none;padding:0;margin:0}
-  @page{size:A4;margin:10mm 16mm 8mm}
-  .izj{box-shadow:none;margin:0;width:auto;min-height:0;padding:0;break-after:page;page-break-after:always}
+  @page{size:A4;margin:0}
+  .izj{margin:6.3mm 0 0 20mm;padding:0;box-shadow:none;break-after:page;page-break-after:always}
   .izj:last-child{break-after:auto;page-break-after:auto}
 }
