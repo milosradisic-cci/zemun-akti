@@ -1,6 +1,19 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "zemun-akti", "runtimeExecutable": "npx", "runtimeArgs": ["-y", "serve", "-l", "8765", "."], "port": 8765 }
+    {
+      "name": "zemun-akti",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "-y",
+        "http-server",
+        "-p",
+        "8765",
+        "-c-1",
+        "--silent",
+        "."
+      ],
+      "port": 8765
+    }
   ]
 }

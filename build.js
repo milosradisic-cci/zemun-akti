@@ -2,7 +2,7 @@
 const fs=require("fs"),path=require("path");
 const root=__dirname, dist=path.join(root,"dist");
 fs.rmSync(dist,{recursive:true,force:true}); fs.mkdirSync(dist,{recursive:true});
-for(const f of ["index.html","manifest.webmanifest","sw.js","css","js","icons","primeri"]) fs.cpSync(path.join(root,f),path.join(dist,f),{recursive:true});
+for(const f of ["index.html","manifest.webmanifest","sw.js","css","js","icons","primeri","izjava"]) fs.cpSync(path.join(root,f),path.join(dist,f),{recursive:true});
 
 let html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const css=fs.readFileSync(path.join(root,"css/app.css"),"utf8");

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4e79">
+<title>Изјаве бирача — Образац ИПР-3/26</title>
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="izjava.css">
+<script src="vendor/tesseract.min.js"></script>
+<script src="vendor/heic2any.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="js/sablon.js"></script>
+</head>
+<body>
+
+<header class="app noprint">
+  <h1>Изјаве бирача — Образац ИПР-3/26</h1>
+  <p>Убаци фотографију / PDF „штампе података“ са читача личне карте → подаци се читају аутоматски → провери → одштампај попуњену изјаву. Све остаје на овом рачунару.</p>
+</header>
+
+<div class="wrap noprint">
+
+  <div class="card">
+    <h2>1 · Убаци штампу података са читача ЛК</h2>
+    <div id="drop" class="drop">
+      <b>Превуци фајлове овде</b> или кликни за избор<br>
+      <span style="font-size:12px">JPG · PNG · HEIC (iPhone) · PDF — може више одједном, једна изјава по фајлу</span>
+    </div>
+    <input type="file" id="file" accept="image/*,.pdf,.heic,.heif" multiple style="display:none">
+    <div class="btnbar" style="margin-top:10px">
+      <button id="btnRucno">+ Додај ручно (без фајла)</button>
+      <span id="pillBar"></span>
+    </div>
+    <div id="statusG" class="status" style="display:none"></div>
+    <p class="hint">Први пут читач текста (OCR) учитава речнике (~10 MB) — сачекај; после иде одмах. Фотографиши право одозго, без сенке преко текста, цела страна у кадру.</p>
+  </div>
+
+  <div class="card">
+    <h2>2 · Провери податке</h2>
+    <div id="lista"><p class="hint" style="margin:0">Још нема убачених фајлова.</p></div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Штампа</h2>
+    <div class="btnbar">
+      <button class="primary" id="btnPrint">🖨 Штампај означене изјаве</button>
+      <button id="btnPregled">Прегледај без штампе</button>
+      <button id="btnObrisiSve">Обриши све</button>
+    </div>
+    <p class="hint">У дијалогу за штампу: маргине <b>Подразумеване</b>, искључи „Заглавља и подножја“. Једна изјава = једна страна А4. Потпис бирача и оверитеља остају празни — потписује се пред оверитељем.</p>
+  </div>
+
+  <div class="card">
+    <details class="pods" open>
+      <summary>Подешавања обрасца (предлагач, кандидат, оверитељ) — уноси се једном, памти се</summary>
+      <div class="unutra">
+        <div class="row">
+          <div><label for="predlagac1">Предлагач — 1. ред</label><input type="text" id="predlagac1" value="Коалиција: ИВИЦА ДАЧИЋ – НЕМА ПРЕДАЈЕ! ЖИВЕЛА СРБИЈА!"></div>
+        </div>
+        <div class="row">
+          <div><label for="predlagac2">Предлагач — 2. ред (странке)</label><input type="text" id="predlagac2" value="(Социјалистичка партија Србије, „Јединствена Србија” и „Зелени Србије”)"></div>
+        </div>
+        <div class="row r3">
+          <div><label for="kandidat">Кандидат</label><input type="text" id="kandidat" value="ИВИЦА ДАЧИЋ"></div>
+          <div><label for="datumIzbora">Избори расписани за</label><input type="text" id="datumIzbora" value="27. децембар 2026."></div>
+          <div><label for="naknada">Накнада (износ словима)</label><input type="text" id="naknada" value="30,00 (тридесет)"></div>
+        </div>
+        <div class="row r2">
+          <div><label for="overiteljIme">Оверитељ — име и презиме</label><input type="text" id="overiteljIme" value=""></div>
+          <div><label for="overiteljAdresa">Оверитељ — место и адреса</label><input type="text" id="overiteljAdresa" value="ОУ Земун, Магистратски трг бр. 1"></div>
+        </div>
+        <div class="row r3">
+          <div><label for="mestoOvere">Место (подножје, „У ____“)</label><input type="text" id="mestoOvere" value="Земуну"></div>
+          <div><label for="datumOvere">Датум (без године) <a href="#" id="danas" style="float:right;font-size:11px">данас</a></label><input type="text" id="datumOvere" value=""></div>
+          <div><label for="pismo">Писмо попуњених података</label>
+            <select id="pismo"><option value="cyr" selected>ћирилица</option><option value="lat">латиница</option></select></div>
+        </div>
+        <p class="hint">Број изјаве се оставља празан (уписује га оверитељ), као и потпис и печат.</p>
+      </div>
+    </details>
+  </div>
+
+  <p class="hint" style="text-align:center">Апликација ради у прегледачу — слике, ЈМБГ и сви подаци остају на овом рачунару и <b>нигде се не шаљу</b>. Списак се брише затварањем странице (намерно, због заштите података).</p>
+</div>
+
+<div id="out"></div>
+
+<script src="js/izjava.js"></script>
+</body>
+</html>
