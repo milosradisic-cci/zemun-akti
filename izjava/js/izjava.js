@@ -109,11 +109,8 @@
     });
   }
 
-  function pdfToTextOrCanvas(f){
-    pdfjsLib.GlobalWorkerOptions.workerSrc=new URL("vendor/pdf.worker.min.js",location.href).href;
-    return f.arrayBuffer().then(function(buf){
-      return pdfjsLib.getDocument({data:buf}).promise;
-    }).then(function(doc){ return doc.getPage(1); }).then(function(page){
+  function pdfStrana(doc,i){
+    return doc.getPage(i).then(function(page){
       return page.getTextContent().then(function(tc){
         var redovi={}, out=[];
         tc.items.forEach(function(it){
@@ -130,6 +127,21 @@
         return page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise.then(function(){ return {text:null,canvas:c}; });
       });
     });
+  }
+  function dovrsi(r,res){
+    if(res.canvas){
+      try{ var mini=document.createElement("canvas"); var sc=120/res.canvas.width;
+        mini.width=120; mini.height=Math.round(res.canvas.height*sc);
+        mini.getContext("2d").drawImage(res.canvas,0,0,mini.width,mini.height);
+        r.thumb=mini.toDataURL("image/jpeg",0.6); }catch(e){}
+    }
+    var pt=res.text?Promise.resolve(res.text)
+      :(r.status="OCR…",render(),getWorker().then(function(w){ return w.recognize(res.canvas); }).then(function(o){ return o.data.text; }));
+    return pt.then(function(text){
+      var p=parsePrintout(text);
+      ["ime","datRodj","jmbg","mesto","adresa","dok"].forEach(function(k){ r[k]=p.rec[k]; });
+      r.warn=p.warn; r.status="✓"; render();
+    }).catch(function(err){ r.status="грешка"; r.warn=["није прочитано: "+err.message]; render(); });
   }
 
   /* ---------- парсирање штампе података ---------- */
@@ -166,7 +178,9 @@
 
     /* састави поља по моделу (ТЕСТ.pdf): све ВЕЛИКИМ СЛОВИМА, ћирилицом, као на ЛК */
     var rec={};
-    rec.ime=toCyr(d.imeL+" "+d.prezime).toUpperCase().replace(/\s+/g," ").trim();
+    rec.ime=toCyr(d.imeL+" "+d.prezime).toUpperCase().replace(/[^А-ШЂЈЉЊЋЏ\- ]/g," ").split(/\s+/)
+      .filter(function(w){ return w.length>=3; }).join(" ")
+      ||toCyr(d.imeL+" "+d.prezime).toUpperCase().replace(/\s+/g," ").trim();
     rec.jmbg=d.jmbg;
     rec.datRodj=d.datRodj||jmbgDatum(d.jmbg);
     var delovi=d.preb.split(/\s*,\s*/).map(function(x){return toCyr(x).toUpperCase();});
@@ -257,27 +271,27 @@
     });
   }
   function obradi(f){
-    var r=novaKartica(f.name,"");
-    r.status="читам…"; render();
     var jePdf=/\.pdf$/i.test(f.name)||f.type==="application/pdf";
-    var p=jePdf?pdfToTextOrCanvas(f):fileToCanvas(f).then(function(c){ return {text:null,canvas:c}; });
-    return p.then(function(res){
-      if(res.canvas){
-        try{ var mini=document.createElement("canvas"); var sc=120/res.canvas.width;
-          mini.width=120; mini.height=Math.round(res.canvas.height*sc);
-          mini.getContext("2d").drawImage(res.canvas,0,0,mini.width,mini.height);
-          r.thumb=mini.toDataURL("image/jpeg",0.6); }catch(e){}
-      }
-      if(res.text) return res.text;
-      r.status="OCR…"; render();
-      return getWorker().then(function(w){ return w.recognize(res.canvas); }).then(function(o){ return o.data.text; });
-    }).then(function(text){
-      var p=parsePrintout(text);
-      ["ime","datRodj","jmbg","mesto","adresa","dok"].forEach(function(k){ r[k]=p.rec[k]; });
-      r.jmbg=p.rec.jmbg; r.warn=p.warn; r.status="✓"; render();
-    }).catch(function(err){
-      r.status="грешка"; r.warn=["фајл није прочитан: "+err.message]; render();
-    });
+    if(!jePdf){
+      var r=novaKartica(f.name,""); r.status="читам…"; render();
+      return fileToCanvas(f).then(function(c){ return dovrsi(r,{text:null,canvas:c}); })
+        .catch(function(err){ r.status="грешка"; r.warn=["није прочитано: "+err.message]; render(); });
+    }
+    /* PDF: свака страна = један бирач (CamScanner пакет и сл.) */
+    pdfjsLib.GlobalWorkerOptions.workerSrc=new URL("vendor/pdf.worker.min.js",location.href).href;
+    return f.arrayBuffer().then(function(buf){ return pdfjsLib.getDocument({data:buf}).promise; })
+      .then(function(doc){
+        var lanac=Promise.resolve(), vise=doc.numPages>1;
+        for(var i=1;i<=doc.numPages;i++)(function(i){
+          lanac=lanac.then(function(){
+            var r=novaKartica(f.name+(vise?" · стр. "+i:""),""); r.status="читам…"; render();
+            return pdfStrana(doc,i).then(function(res){ return dovrsi(r,res); })
+              .catch(function(err){ r.status="грешка"; r.warn=["страна "+i+": "+err.message]; render(); });
+          });
+        })(i);
+        return lanac;
+      })
+      .catch(function(err){ var r=novaKartica(f.name,""); r.status="грешка"; r.warn=["PDF није прочитан: "+err.message]; render(); });
   }
   $("drop").addEventListener("click",function(){ $("file").click(); });
   $("file").addEventListener("change",function(e){ primi(e.target.files); e.target.value=""; });
@@ -299,10 +313,15 @@
       return buildIzjava(d,s);
     }).join("");
     $("out").innerHTML=html; $("out").classList.add("on");
-    if(odmah!==false) setTimeout(function(){ window.print(); },80);
+    if(odmah===false) return;
+    var slike=[].slice.call(document.querySelectorAll("#out img.pozadina"));
+    Promise.all(slike.map(function(im){
+      return (im.complete&&im.naturalWidth)?null:new Promise(function(res){ im.onload=im.onerror=res; });
+    })).then(function(){ setTimeout(function(){ window.print(); },60); });
   }
   $("btnPrint").addEventListener("click",function(){ stampaj(records.filter(function(r){return r.sel;}),true); });
   $("btnPregled").addEventListener("click",function(){ stampaj(records.filter(function(r){return r.sel;}),false); });
 
+  (new Image()).src="obrazac-ipr-3-26.jpg";
   window.__izj={primi:primi,records:function(){return records;},parse:parsePrintout,stampaj:stampaj,cfg:cfg};
 })();
