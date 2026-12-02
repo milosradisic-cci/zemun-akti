@@ -39,15 +39,22 @@ details.pods .unutra{margin-top:12px}
 /* картице бирача */
 .rec{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;background:#fff;display:grid;grid-template-columns:86px 1fr;gap:14px}
 .rec.off{opacity:.5}
-.rec .thumb{width:86px;height:112px;object-fit:cover;border:1px solid var(--line);border-radius:6px;background:#f1f3f5}
-.rec .polja{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-.rec .polja .f1{grid-column:span 2}
-@media (max-width:860px){.rec .polja{grid-template-columns:1fr 1fr}.rec .polja .f1{grid-column:span 2}}
+.rec .thumb{width:86px;height:112px;object-fit:cover;border:1px solid var(--line);border-radius:6px;background:#f1f3f5;cursor:zoom-in}
+.rec .polja{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.rec .polja input[type=text]{font-size:15px}
+.rec .polja .f2{grid-column:span 2}
+.rec .polja .f3{grid-column:span 3}
+.rec .polja .f4{grid-column:1/-1}
+@media (max-width:860px){
+  .rec .polja{grid-template-columns:1fr 1fr}
+  .rec .polja .f2,.rec .polja .f3,.rec .polja .f4{grid-column:1/-1}
+}
 .rec .vrh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;grid-column:1/-1}
 .rec .vrh .levo{display:flex;align-items:center;gap:8px;font-weight:600}
 .rec .vrh input[type=checkbox]{width:auto}
 .rec .upoz{grid-column:1/-1;font-size:12px;color:var(--warn);margin-top:2px}
 .rec input.los{border-color:#dc2626;background:#fef2f2}
+.rec img.veliki{grid-column:1/-1;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;cursor:zoom-out;background:#fff}
 
 /* ================= ШТАМПА — скениран образац + подаци преко (модел: ТЕСТ.pdf) ================= */
 #out{display:none}
