@@ -94,7 +94,7 @@
   }
 
   /* ---------- OCR ---------- */
-  var _worker=null,_workerP=null;
+  var _worker=null,_workerP=null,_cirP=null;
   function getWorker(){
     if(_workerP) return _workerP;
     var base=new URL(".",location.href).href;
@@ -108,6 +108,53 @@
         .then(function(){ _worker=w; return w; });
     });
     return _workerP;
+  }
+  /* други, чисто ћирилични OCR — за поновно читање имена/презимена кад први пут изађу латиницом */
+  function getCirWorker(){
+    if(_cirP) return _cirP;
+    var base=new URL(".",location.href).href;
+    _cirP=Tesseract.createWorker(["srp"],1,{
+      workerPath:base+"vendor/worker.min.js",
+      corePath:base+"vendor/",
+      langPath:base+"vendor/lang/"
+    }).then(function(w){
+      return w.setParameters({tessedit_pageseg_mode:"7",user_defined_dpi:"300"})
+        .then(function(){ return w; });
+    });
+    return _cirP;
+  }
+  /* Имена су на штампи ћирилицом; ако је OCR вредност дао латиницом („UJOJAT“ за ШОЈАТ,
+     „JOBAH“ за ЈОВАН), исеци тај део реда и прочитај поново само ћириличним моделом. */
+  function latVrednost(t){ var v=String(t||"").split(/[:;]/).slice(1).join(" "); return /[A-Za-z]{2,}/.test(v); }
+  function popraviImena(text,lines,c){
+    var cilj=[];
+    for(var i=0;i<lines.length;i++){
+      var t=(lines[i].text||"").trim();
+      if(/roditelj|родитељ/i.test(t)) continue;
+      if(/Prezime/i.test(t)){ if(latVrednost(t)) cilj.push({i:i,tip:"Prezime"}); }
+      else if(/^[^:;]{0,6}[mмт][eе]\s*[:;]/i.test(t)&&latVrednost(t)) cilj.push({i:i,tip:"Ime"});
+    }
+    if(!cilj.length||!c) return Promise.resolve(text);
+    return getCirWorker().then(function(w2){
+      var lanac=Promise.resolve(), dodaci=[];
+      cilj.forEach(function(cj){
+        lanac=lanac.then(function(){
+          var ln=lines[cj.i], ws=ln.words||[];
+          var vw=ws.slice(1).filter(function(w){ return !/[:;]$/.test(w.text||""); });
+          if(!vw.length||!ln.bbox) return;
+          var x0=Math.max(0,Math.min.apply(null,vw.map(function(w){return w.bbox.x0;}))-6);
+          var y0=Math.max(0,ln.bbox.y0-6), x1=Math.min(c.width,ln.bbox.x1+6), y1=Math.min(c.height,ln.bbox.y1+6);
+          if(x1-x0<12||y1-y0<8) return;
+          var cc=document.createElement("canvas"); cc.width=x1-x0; cc.height=y1-y0;
+          cc.getContext("2d").drawImage(c,x0,y0,x1-x0,y1-y0,0,0,cc.width,cc.height);
+          return w2.recognize(cc).then(function(o2){
+            var v=(o2.data.text||"").replace(/\s+/g," ").trim();
+            if(v&&(v.match(/[А-Шђјљњћџа-шЂЈЉЊЋЏ]/g)||[]).length>=2) dodaci.push(cj.tip+": "+v);
+          });
+        });
+      });
+      return lanac.then(function(){ return dodaci.length?(dodaci.join("\n")+"\n"+text):text; });
+    }).catch(function(){ return text; });
   }
 
   /* локална (адаптивна) бинаризација — чисти сенке/шум са фотографија пре OCR-а */
@@ -161,6 +208,9 @@
     });
   }
 
+  function saRokom(p,ms){
+    return Promise.race([p,new Promise(function(x,rej){ setTimeout(function(){ rej(new Error("истекло време — убаци фајл поново")); },ms); })]);
+  }
   function pdfStrana(doc,i){
     return doc.getPage(i).then(function(page){
       return page.getTextContent().then(function(tc){
@@ -208,8 +258,12 @@
       var pt=res.text?Promise.resolve(res.text)
         :(r.status="OCR…",render(),getWorker().then(function(w){
             var ocrC; try{ ocrC=binarizuj(res.canvas); }catch(e){ ocrC=res.canvas; }
-            return w.recognize(ocrC);
-          }).then(function(o){ return o.data.text; }));
+            return w.recognize(ocrC,{},{text:true,blocks:true}).then(function(o){
+              var lines=[];
+              (o.data.blocks||[]).forEach(function(b){ (b.paragraphs||[]).forEach(function(p){ (p.lines||[]).forEach(function(l){ lines.push(l); }); }); });
+              return popraviImena(o.data.text,lines,ocrC);
+            });
+          }));
       return pt.then(function(text){
         r._txt=text;
         var p=parsePrintout(text);
@@ -430,7 +484,7 @@
         for(var i=1;i<=doc.numPages;i++)(function(i){
           lanac=lanac.then(function(){
             var r=novaKartica(f.name+(vise?" · стр. "+i:""),""); r.status="читам…"; render();
-            return pdfStrana(doc,i).then(function(res){ return dovrsi(r,res); })
+            return saRokom(pdfStrana(doc,i),45000).then(function(res){ return dovrsi(r,res); })
               .catch(function(err){ r.status="грешка"; r.warn=["страна "+i+": "+err.message]; render(); });
           });
         })(i);
